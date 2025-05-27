@@ -1,23 +1,37 @@
 'use strict'
+const { Model } = require('sequelize')
 
-module.exports = {
-  async up(queryInterface, Sequelize) {
-    await queryInterface.createTable('roles', {
-      uuid: {
-        type: Sequelize.UUID,
-        defaultValue: Sequelize.literal('(UUID())'),
-        primaryKey: true,
-      },
-      name: {
-        type: Sequelize.STRING,
-        allowNull: false,
-        unique: true
-      },
-      deleted_at: Sequelize.DATE
-    })
-  },
-
-  async down(queryInterface) {
-    await queryInterface.dropTable('roles')
+module.exports = (sequelize, DataTypes) => {
+  class role extends Model {
+    static associate(models) {
+      role.hasMany(models.user, { foreignKey: 'role_id', as: 'users' })
+    }
   }
+
+  role.init({
+    id: {
+      type: DataTypes.INTEGER.UNSIGNED,
+      autoIncrement: true,
+      primaryKey: true
+    },
+    name: {
+      type: DataTypes.STRING,
+      allowNull: false,
+      unique: true
+    },
+    created_at: DataTypes.DATE,
+    updated_at: DataTypes.DATE,
+    deleted_at: DataTypes.DATE
+  }, {
+    sequelize,
+    modelName: 'role',
+    tableName: 'roles',
+    underscored: true,
+    timestamps: true,
+    paranoid: true,
+    createdAt: 'created_at',
+    updatedAt: 'updated_at'
+  })
+
+  return role
 }

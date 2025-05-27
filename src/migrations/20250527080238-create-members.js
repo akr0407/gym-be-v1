@@ -8,17 +8,19 @@ module.exports = {
         defaultValue: Sequelize.UUIDV4,
         primaryKey: true
       },
-      fullname: Sequelize.STRING,
-      status: Sequelize.STRING,
-      user_id: {
+      name: Sequelize.STRING,
+      gender: Sequelize.ENUM('male', 'female'),
+      phone: Sequelize.STRING,
+      email: Sequelize.STRING,
+      birth_date: Sequelize.DATEONLY,
+      address: Sequelize.TEXT,
+      status: {
+        type: Sequelize.ENUM('active', 'pending', 'expired', 'suspended'),
+        defaultValue: 'pending'
+      },
+      user_uuid: {
         type: Sequelize.UUID,
-        allowNull: true,
-        references: {
-          model: 'users',
-          key: 'uuid'
-        },
-        onUpdate: 'CASCADE',
-        onDelete: 'SET NULL'
+        allowNull: true
       },
       deleted_at: Sequelize.DATE,
       created_at: Sequelize.DATE,

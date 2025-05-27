@@ -7,7 +7,7 @@ module.exports = {
     const hashed = await bcrypt.hash('admin123', 10)
 
     const [roles] = await queryInterface.sequelize.query(
-      `SELECT uuid FROM roles WHERE name = 'admin' LIMIT 1`
+      `SELECT id FROM roles WHERE name = 'admin' LIMIT 1`
     )
 
     await queryInterface.bulkInsert('users', [
@@ -16,7 +16,7 @@ module.exports = {
         name: 'Super Admin',
         email: 'admin@gym.test',
         password: hashed,
-        role_id: roles[0].uuid,
+        role_id: roles[0].id,
         created_at: new Date(),
         updated_at: new Date()
       }
