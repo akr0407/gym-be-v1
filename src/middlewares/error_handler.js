@@ -1,12 +1,12 @@
 function error_handler(err, req, res, next) {
-    console.error(err)
+    console.error('[ERROR]', err);
   
-    res.status(err.status || 500).json({
+    return res.status(500).json({
       success: false,
-      message: err.message || 'Internal Server Error',
-      errors: err.errors || null,
-    })
+      message: 'Internal server error',
+      error: err.message || 'Unknown error'
+    });
   }
   
-  module.exports = { error_handler }
+  module.exports = { error_handler };
   

@@ -1,7 +1,7 @@
-'use strict'
+'use strict';
 
 module.exports = {
-  async up(queryInterface, Sequelize) {
+  up: async (queryInterface, Sequelize) => {
     await queryInterface.createTable('roles', {
       id: {
         type: Sequelize.INTEGER.UNSIGNED,
@@ -10,16 +10,16 @@ module.exports = {
       },
       name: {
         type: Sequelize.STRING,
-        allowNull: false,
-        unique: true
+        unique: true,
+        allowNull: false
       },
-      deleted_at: Sequelize.DATE,
       created_at: Sequelize.DATE,
-      updated_at: Sequelize.DATE
-    })
+      updated_at: Sequelize.DATE,
+      deleted_at: Sequelize.DATE
+    });
   },
 
-  async down(queryInterface) {
-    await queryInterface.dropTable('roles')
+  down: async (queryInterface) => {
+    await queryInterface.dropTable('roles');
   }
-}
+};

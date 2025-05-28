@@ -1,32 +1,34 @@
-'use strict'
+'use strict';
 
 module.exports = {
-  async up(queryInterface, Sequelize) {
+  up: async (queryInterface, Sequelize) => {
     await queryInterface.createTable('instructors', {
       uuid: {
         type: Sequelize.UUID,
         defaultValue: Sequelize.UUIDV4,
+        allowNull: false,
         primaryKey: true
       },
-      fullname: Sequelize.STRING,
+      name: Sequelize.STRING,
+      email: Sequelize.STRING,
+      phone: Sequelize.STRING,
+      address: Sequelize.TEXT,
+      status: {
+        type: Sequelize.ENUM('active', 'pending', 'expired', 'suspended'),
+        defaultValue: 'pending'
+      },
       specialization: Sequelize.STRING,
-      user_id: {
+      user_uuid: {
         type: Sequelize.UUID,
         allowNull: true,
-        references: {
-          model: 'users',
-          key: 'uuid'
-        },
-        onUpdate: 'CASCADE',
-        onDelete: 'SET NULL'
       },
-      deleted_at: Sequelize.DATE,
       created_at: Sequelize.DATE,
-      updated_at: Sequelize.DATE
-    })
+      updated_at: Sequelize.DATE,
+      deleted_at: Sequelize.DATE
+    });
   },
 
-  async down(queryInterface) {
-    await queryInterface.dropTable('instructors')
+  down: async (queryInterface) => {
+    await queryInterface.dropTable('instructors');
   }
-}
+};

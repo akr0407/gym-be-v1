@@ -1,10 +1,11 @@
-'use strict'
-const { Model } = require('sequelize')
+const { Model, DataTypes } = require('sequelize');
 
-module.exports = (sequelize, DataTypes) => {
+module.exports = (sequelize) => {
   class user extends Model {
     static associate(models) {
-      user.belongsTo(models.role, { foreignKey: 'role_id', as: 'role' })
+      user.hasOne(models.member, { foreignKey: 'user_uuid', as: 'member' });
+      user.hasOne(models.instructor, { foreignKey: 'user_uuid', as: 'instructor' });
+      user.belongsTo(models.role, { foreignKey: 'role_id', as: 'role' });
     }
   }
 
@@ -14,20 +15,19 @@ module.exports = (sequelize, DataTypes) => {
       defaultValue: DataTypes.UUIDV4,
       primaryKey: true
     },
-    name: DataTypes.STRING,
     email: {
       type: DataTypes.STRING,
       allowNull: false,
       unique: true
     },
-    password: DataTypes.STRING,
+    password: {
+      type: DataTypes.STRING,
+      allowNull: false
+    },
     role_id: {
       type: DataTypes.INTEGER.UNSIGNED,
       allowNull: false
-    },
-    created_at: DataTypes.DATE,
-    updated_at: DataTypes.DATE,
-    deleted_at: DataTypes.DATE
+    }
   }, {
     sequelize,
     modelName: 'user',
@@ -36,8 +36,9 @@ module.exports = (sequelize, DataTypes) => {
     timestamps: true,
     paranoid: true,
     createdAt: 'created_at',
-    updatedAt: 'updated_at'
-  })
+    updatedAt: 'updated_at',
+    deletedAt: 'deleted_at'
+  });
 
-  return user
-}
+  return user;
+};

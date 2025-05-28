@@ -1,24 +1,154 @@
-const db = require('../models')
-const { Op } = require('sequelize')
+const { user, role } = require('../models');
+const bcrypt = require('bcrypt');
 
-exports.getUnboundUsers = async (req, res) => {
-  try {
-    const boundUserUUIDs = await db.member.findAll({
-      attributes: ['user_uuid'],
-      where: { user_uuid: { [Op.ne]: null } }
-    })
+module.exports = {
+  index: async (req, res) => {
+    try {
+      const users = await user.findAll({ include: { model: role, as: 'role' } });
+      return res.json({ success: true, message: 'User list', data: users });
+    } catch (err) {
+      return res.status(500).json({ success: false, message: 'Failed to fetch users', error: err.message });
+    }
+  },
 
-    const usedUUIDs = boundUserUUIDs.map(m => m.user_uuid)
+  show: async (req, res) => {
+    try {
+      const { uuid } = req.params;
+      const found = await user.findOne({ where: { uuid }, include: { model: role, as: 'role' } });
 
-    const users = await db.user.findAll({
-      where: {
-        uuid: { [Op.notIn]: usedUUIDs }
-      },
-      attributes: ['uuid', 'email', 'name']
-    })
+      if (!found) {
+        return res.status(404).json({ success: false, message: 'User not found' });
+      }
 
-    res.json({ success: true, data: users })
-  } catch (err) {
-    res.status(500).json({ message: 'Gagal mengambil user unbound', error: err.message })
-  }
-}
+      return res.json({ success: true, message: 'User detail', data: found });
+    } catch (err) {
+      return res.status(500).json({ success: false, message: 'Failed to fetch user', error: err.message });
+    }
+  },
+
+  create: async (req, res) => {
+    try {
+      const { email, password, role_id } = req.body;
+
+      const exists = await user.findOne({ where: { email } });
+      if (exists) {
+        return res.status(400).json({ success: false, message: 'Email already in use' });
+      }
+
+      const hash = await bcrypt.hash(password, 10);
+      const created = await user.create({ email, password: hash, role_id });
+
+      return res.status(201).json({ success: true, message: 'User created', data: created });
+    } catch (err) {
+      return res.status(500).json({ success: false, message: 'Failed to create user', error: err.message });
+    }
+  },
+
+  update: async (req, res) => {
+    try {
+      const { uuid } = req.params;
+      const { email, password, role_id } = req.body;
+
+      const found = await user.findByPk(uuid);
+      if (!found) {
+        return res.status(404).json({ success: false, message: 'User not found' });
+      }
+
+      if (email) found.email = email;
+      if (password) found.password = await bcrypt.hash(password, 10);
+      if (role_id) found.role_id = role_id;
+
+      await found.save();
+
+      return res.json({ success: true, message: 'User updated', data: found });
+    } catch (err) {
+      return res.status(500).json({ success: false, message: 'Failed to update user', error: err.message });
+    }
+  },
+
+  destroy: async (req, res) => {
+    try {
+      const { uuid } = req.params;
+      const found = await user.findByPk(uuid);
+      if (!found) {
+        return res.status(404).json({ success: false, message: 'User not found' });
+      }
+
+      await found.destroy();
+      return res.json({ success: true, message: 'User deleted', data: null });
+    } catch (err) {
+      return res.status(500).json({ success: false, message: 'Failed to delete user', error: err.message });
+    }
+  },
+
+  indexAvailable: async (req, res) => {
+    try {
+      const users = await user.findAll({
+        include: [
+          { model: role, as: 'role' },
+          { association: 'member', required: false },
+          { association: 'instructor', required: false }
+        ],
+        where: {
+          '$member.user_uuid$': null,
+          '$instructor.user_uuid$': null
+        }
+      });
+  
+      return res.json({ success: true, message: 'Available users for mapping', data: users });
+    } catch (err) {
+      return res.status(500).json({ success: false, message: 'Failed to fetch available users', error: err.message });
+    }
+  },
+
+  map_member: async (req, res) => {
+    try {
+      const { uuid } = req.params;
+      const { member_uuid } = req.body;
+  
+      const userData = await user.findByPk(uuid);
+      if (!userData) return res.status(404).json({ success: false, message: 'User not found' });
+  
+      const memberData = await member.findByPk(member_uuid);
+      if (!memberData) return res.status(404).json({ success: false, message: 'Member not found' });
+  
+      if (memberData.user_uuid) {
+        return res.status(400).json({ success: false, message: 'Member already linked to a user' });
+      }
+  
+      memberData.user_uuid = uuid;
+      await memberData.save();
+  
+      return res.json({ success: true, message: 'Member linked to user', data: memberData });
+    } catch (err) {
+      return res.status(500).json({ success: false, message: 'Failed to map member', error: err.message });
+    }
+  },
+  
+  map_instructor: async (req, res) => {
+    try {
+      const { uuid } = req.params;
+      const { instructor_uuid } = req.body;
+  
+      const userData = await user.findByPk(uuid);
+      if (!userData) return res.status(404).json({ success: false, message: 'User not found' });
+  
+      const instructorData = await instructor.findByPk(instructor_uuid);
+      if (!instructorData) return res.status(404).json({ success: false, message: 'Instructor not found' });
+  
+      if (instructorData.user_uuid) {
+        return res.status(400).json({ success: false, message: 'Instructor already linked to a user' });
+      }
+  
+      instructorData.user_uuid = uuid;
+      await instructorData.save();
+  
+      return res.json({ success: true, message: 'Instructor linked to user', data: instructorData });
+    } catch (err) {
+      return res.status(500).json({ success: false, message: 'Failed to map instructor', error: err.message });
+    }
+  },  
+  
+};
+
+
