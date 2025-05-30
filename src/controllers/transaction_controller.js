@@ -1,0 +1,208 @@
+const { transaction, transaction_item, member, product, membership_type, voucher, memberships } = require('../models');
+const { Op } = require('sequelize');
+const { v4: uuidv4 } = require('uuid');
+
+module.exports = {
+  // === CREATE TRANSACTION ===
+  create: async (req, res) => {
+    const t = await transaction.sequelize.transaction();
+    try {
+      const {
+        member_uuid,
+        voucher_code,
+        payment_method,
+        paid_amount,
+        total,
+        items
+      } = req.body;
+
+      // Validasi items
+      if (!items || !Array.isArray(items) || items.length === 0) {
+        return res.status(400).json({ success: false, message: 'Transaction items are required' });
+      }
+
+      // === VALIDASI VOUCHER ===
+      let discount = 0;
+      if (voucher_code) {
+        const now = new Date();
+        const voucherData = await voucher.findOne({
+          where: {
+            code: voucher_code,
+            status: 'active',
+            valid_from: { [Op.lte]: now },
+            valid_until: { [Op.gte]: now }
+          }
+        });
+
+        if (!voucherData) {
+          return res.status(400).json({ success: false, message: 'Invalid or expired voucher' });
+        }
+
+        if (voucherData.max_uses && voucherData.used_count >= voucherData.max_uses) {
+          return res.status(400).json({ success: false, message: 'Voucher usage limit reached' });
+        }
+
+        const memberData = member_uuid ? await member.findByPk(member_uuid) : null;
+        const is_guest = memberData?.is_guest ?? true;
+
+        if (
+          (voucherData.target === 'member' && is_guest) ||
+          (voucherData.target === 'guest' && !is_guest)
+        ) {
+          return res.status(400).json({
+            success: false,
+            message: `Voucher hanya berlaku untuk ${voucherData.target}`
+          });
+        }
+
+        if (voucherData.min_transaction && total < voucherData.min_transaction) {
+          return res.status(400).json({
+            success: false,
+            message: `Minimum transaction Rp${voucherData.min_transaction} required`
+          });
+        }
+
+        discount = voucherData.type === 'percent'
+          ? Math.floor((voucherData.value / 100) * total)
+          : voucherData.value;
+
+        await voucherData.increment('used_count', { transaction: t });
+      }
+
+      // Hitung final dan kembalian
+      const final_total = total - discount;
+      const change_amount = payment_method === 'cash' && paid_amount
+        ? paid_amount - final_total
+        : 0;
+
+      if (change_amount < 0) {
+        return res.status(400).json({ success: false, message: 'Paid amount is less than final total' });
+      }
+
+      const trx = await transaction.create({
+        uuid: uuidv4(),
+        member_uuid,
+        voucher_code,
+        payment_method,
+        paid_amount: paid_amount || 0,
+        change_amount,
+        total,
+        discount,
+        final_total
+      }, { transaction: t });
+
+      for (const i of items) {
+        let name = '', price = 0;
+
+        if (i.item_type === 'product') {
+          const prod = await product.findByPk(i.item_uuid);
+          if (!prod) throw new Error('Product not found');
+          name = prod.name;
+          price = prod.price;
+        } else if (i.item_type === 'membership') {
+
+        const pkg = await membership_type.findByPk(i.item_uuid);
+        if (!pkg) throw new Error('Membership type not found');
+        name = pkg.packet;
+        price = pkg.price;
+        
+        if (member_uuid) {
+            const today = new Date();
+            const existing = await memberships.findOne({
+            where: {
+                member_uuid,
+                end_date: { [Op.gte]: today }
+            },
+            order: [['end_date', 'DESC']]
+            });
+        
+            let start_date = today;
+            if (existing) {
+            const end = new Date(existing.end_date);
+            start_date = new Date(end.setDate(end.getDate() + 1));
+            }
+        
+            const end_date = new Date(start_date);
+            end_date.setDate(end_date.getDate() + pkg.duration - 1);
+        
+            await memberships.create({
+            uuid: uuidv4(),
+            member_uuid,
+            membership_type_uuid: pkg.uuid,
+            transaction_uuid: trx.uuid,
+            start_date,
+            end_date,
+            status: 'active'
+            }, { transaction: t });
+        }
+        }
+           else {
+          throw new Error('Invalid item_type');
+        }
+
+        const subtotal = price * i.quantity;
+
+        await transaction_item.create({
+          transaction_uuid: trx.uuid,
+          item_type: i.item_type,
+          item_uuid: i.item_uuid,
+          name,
+          price,
+          quantity: i.quantity,
+          subtotal
+        }, { transaction: t });
+        
+      }
+
+      await t.commit();
+      return res.status(201).json({ success: true, message: 'Transaction completed', data: trx });
+    } catch (err) {
+      await t.rollback();
+      return res.status(500).json({ success: false, message: 'Transaction failed', error: err.message });
+    }
+  },
+
+  // === INDEX ===
+  index: async (req, res) => {
+    try {
+      const { page = 1, limit = 10, payment_method, member_uuid } = req.query;
+      const offset = (parseInt(page) - 1) * parseInt(limit);
+  
+      const where = {};
+      if (payment_method) where.payment_method = payment_method;
+      if (member_uuid) where.member_uuid = member_uuid;
+  
+      const { count, rows } = await transaction.findAndCountAll({
+        where,
+        include: [
+          { model: member, as: 'member' },
+          {
+            model: transaction_item,
+            as: 'items',
+            attributes: ['item_type', 'name', 'quantity', 'price', 'subtotal']
+          }
+        ],
+        limit: parseInt(limit),
+        offset,
+        order: [['created_at', 'DESC']]
+      });
+  
+      return res.json({
+        success: true,
+        message: 'Transaction list fetched',
+        data: {
+          total: count,
+          page: parseInt(page),
+          total_pages: Math.ceil(count / limit),
+          items: rows
+        }
+      });
+    } catch (err) {
+      return res.status(500).json({
+        success: false,
+        message: 'Failed to fetch transactions',
+        error: err.message
+      });
+    }
+  }  
+};

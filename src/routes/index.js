@@ -6,6 +6,9 @@ const member_route = require('./member_routes')
 const user_route = require('./user_routes')
 const instructor_routes = require('./instructor_routes');
 const membership_type_routes = require('./membership_type_routes');
+const transaction_routes = require('./transaction_routes')
+const voucher_routes = require('./voucher_routes')
+const membership_routes = require('./membership_routes')
 
 // route auth
 router.use('/auth', auth_route)
@@ -13,5 +16,8 @@ router.use('/users', user_route);
 router.use('/members', member_route);
 router.use('/instructors', instructor_routes);
 router.use('/membership-types', membership_type_routes);
+router.use('/transactions', transaction_routes)
+router.use('/vouchers', voucher_routes)
+router.use('/memberships', membership_routes);
 
 module.exports = router

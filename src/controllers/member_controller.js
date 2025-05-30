@@ -52,24 +52,42 @@ module.exports = {
         }
     },
 
-  create: async (req, res) => {
-    try {
-      const { name, gender, phone, email, birth_date, address, status, user_uuid } = req.body;
-
-      if (user_uuid) {
-        const used = await member.findOne({ where: { user_uuid } });
-        if (used) {
-          return res.status(400).json({ success: false, message: 'User already linked to a member' });
+    create: async (req, res) => {
+      try {
+        let { name, gender, phone, email, birth_date, address, status, user_uuid } = req.body;
+    
+        // Normalisasi "null" jadi null
+        if (user_uuid === 'null') user_uuid = null;
+    
+        // Validasi user_uuid jika diisi
+        if (user_uuid) {
+          const exists = await user.findOne({ where: { uuid: user_uuid, deleted_at: null } });
+          if (!exists) {
+            return res.status(400).json({ success: false, message: 'User not found or deleted' });
+          }
+    
+          const used = await member.findOne({ where: { user_uuid } });
+          if (used) {
+            return res.status(400).json({ success: false, message: 'User already linked to a member' });
+          }
         }
+    
+        const created = await member.create({
+          name,
+          gender,
+          phone,
+          email,
+          birth_date,
+          address,
+          status,
+          user_uuid
+        });
+    
+        return res.status(201).json({ success: true, message: 'Member created', data: created });
+      } catch (err) {
+        return res.status(500).json({ success: false, message: 'Failed to create member', error: err.message });
       }
-
-      const created = await member.create({ name, gender, phone, email, birth_date, address, status, user_uuid });
-
-      return res.status(201).json({ success: true, message: 'Member created', data: created });
-    } catch (err) {
-      return res.status(500).json({ success: false, message: 'Failed to create member', error: err.message });
-    }
-  },
+    },
 
   update: async (req, res) => {
     try {

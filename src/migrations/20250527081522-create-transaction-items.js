@@ -1,15 +1,16 @@
-'use strict'
+'use strict';
 
 module.exports = {
   async up(queryInterface, Sequelize) {
     await queryInterface.createTable('transaction_items', {
-      uuid: {
-        type: Sequelize.UUID,
-        defaultValue: Sequelize.UUIDV4,
+      id: {
+        type: Sequelize.INTEGER.UNSIGNED,
+        autoIncrement: true,
         primaryKey: true
       },
-      transaction_id: {
+      transaction_uuid: {
         type: Sequelize.UUID,
+        allowNull: false,
         references: {
           model: 'transactions',
           key: 'uuid'
@@ -17,23 +18,36 @@ module.exports = {
         onUpdate: 'CASCADE',
         onDelete: 'CASCADE'
       },
-      product_id: {
-        type: Sequelize.UUID,
-        references: {
-          model: 'products',
-          key: 'uuid'
-        },
-        onUpdate: 'CASCADE',
-        onDelete: 'SET NULL'
+      item_type: {
+        type: Sequelize.ENUM('product', 'membership'),
+        allowNull: false
       },
-      quantity: Sequelize.INTEGER,
-      price: Sequelize.INTEGER,
-      deleted_at: Sequelize.DATE,
+      item_uuid: {
+        type: Sequelize.UUID,
+        allowNull: false
+      },
+      name: {
+        type: Sequelize.STRING,
+        allowNull: false
+      },
+      price: {
+        type: Sequelize.INTEGER,
+        allowNull: false
+      },
+      quantity: {
+        type: Sequelize.INTEGER,
+        allowNull: false
+      },
+      subtotal: {
+        type: Sequelize.INTEGER,
+        allowNull: false
+      },
       created_at: Sequelize.DATE,
       updated_at: Sequelize.DATE
-    })
+    });
   },
+
   async down(queryInterface) {
-    await queryInterface.dropTable('transaction_items')
+    await queryInterface.dropTable('transaction_items');
   }
-}
+};

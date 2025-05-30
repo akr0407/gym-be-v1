@@ -1,4 +1,4 @@
-'use strict'
+'use strict';
 
 module.exports = {
   async up(queryInterface, Sequelize) {
@@ -6,19 +6,12 @@ module.exports = {
       uuid: {
         type: Sequelize.UUID,
         defaultValue: Sequelize.UUIDV4,
+        allowNull: false,
         primaryKey: true
       },
-      user_id: {
+      member_uuid: {
         type: Sequelize.UUID,
-        references: {
-          model: 'users',
-          key: 'uuid'
-        },
-        onUpdate: 'CASCADE',
-        onDelete: 'SET NULL'
-      },
-      member_id: {
-        type: Sequelize.UUID,
+        allowNull: true,
         references: {
           model: 'members',
           key: 'uuid'
@@ -26,14 +19,46 @@ module.exports = {
         onUpdate: 'CASCADE',
         onDelete: 'SET NULL'
       },
-      total: Sequelize.INTEGER,
-      payment_method: Sequelize.ENUM('cash', 'card', 'e-wallet'),
-      deleted_at: Sequelize.DATE,
+      voucher_code: {
+        type: Sequelize.STRING,
+        allowNull: true
+      },
+      payment_method: {
+        type: Sequelize.ENUM('cash', 'transfer', 'qris'),
+        allowNull: false
+      },
+      paid_amount: {
+        type: Sequelize.INTEGER,
+        allowNull: true
+      },
+      change_amount: {
+        type: Sequelize.INTEGER,
+        allowNull: true
+      },
+      total: {
+        type: Sequelize.INTEGER,
+        allowNull: false
+      },
+      discount: {
+        type: Sequelize.INTEGER,
+        allowNull: true,
+        defaultValue: 0
+      },
+      final_total: {
+        type: Sequelize.INTEGER,
+        allowNull: false
+      },
+      notes: {
+        type: Sequelize.TEXT,
+        allowNull: true
+      },
       created_at: Sequelize.DATE,
-      updated_at: Sequelize.DATE
-    })
+      updated_at: Sequelize.DATE,
+      deleted_at: Sequelize.DATE
+    });
   },
+
   async down(queryInterface) {
-    await queryInterface.dropTable('transactions')
+    await queryInterface.dropTable('transactions');
   }
-}
+};

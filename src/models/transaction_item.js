@@ -1,0 +1,58 @@
+const { Model } = require('sequelize');
+
+module.exports = (sequelize, DataTypes) => {
+  class transaction_item extends Model {
+    static associate(models) {
+      transaction_item.belongsTo(models.transaction, {
+        foreignKey: 'transaction_uuid',
+        as: 'transaction'
+      });
+    }
+  }
+
+  transaction_item.init({
+    id: {
+      type: DataTypes.INTEGER.UNSIGNED,
+      autoIncrement: true,
+      primaryKey: true
+    },
+    transaction_uuid: {
+      type: DataTypes.UUID,
+      allowNull: false
+    },
+    item_type: {
+      type: DataTypes.ENUM('product', 'membership'),
+      allowNull: false
+    },
+    item_uuid: {
+      type: DataTypes.UUID,
+      allowNull: false
+    },
+    name: {
+      type: DataTypes.STRING,
+      allowNull: false
+    },
+    price: {
+      type: DataTypes.INTEGER,
+      allowNull: false
+    },
+    quantity: {
+      type: DataTypes.INTEGER,
+      allowNull: false
+    },
+    subtotal: {
+      type: DataTypes.INTEGER,
+      allowNull: false
+    }
+  }, {
+    sequelize,
+    modelName: 'transaction_item',
+    tableName: 'transaction_items',
+    underscored: true,
+    timestamps: true,
+    createdAt: 'created_at',
+    updatedAt: 'updated_at'
+  });
+
+  return transaction_item;
+};

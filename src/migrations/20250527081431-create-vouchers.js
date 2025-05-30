@@ -1,4 +1,4 @@
-'use strict'
+'use strict';
 
 module.exports = {
   async up(queryInterface, Sequelize) {
@@ -6,29 +6,65 @@ module.exports = {
       uuid: {
         type: Sequelize.UUID,
         defaultValue: Sequelize.UUIDV4,
+        allowNull: false,
         primaryKey: true
       },
       code: {
         type: Sequelize.STRING,
-        unique: true,
+        allowNull: false,
+        unique: true
+      },
+      type: {
+        type: Sequelize.ENUM('percent', 'fixed'),
         allowNull: false
       },
-      description: Sequelize.STRING,
-      discount_type: Sequelize.ENUM('percent', 'fixed'),
-      discount_value: Sequelize.INTEGER,
-      active_from: Sequelize.DATE,
-      active_until: Sequelize.DATE,
-      usage_limit: Sequelize.INTEGER,
-      usage_count: {
+      value: {
         type: Sequelize.INTEGER,
+        allowNull: false
+      },
+      target: {
+        type: Sequelize.ENUM('member', 'guest', 'all'),
+        allowNull: false,
+        defaultValue: 'all'
+      },
+      max_uses: {
+        type: Sequelize.INTEGER,
+        allowNull: false,
+        defaultValue: 1
+      },
+      used_count: {
+        type: Sequelize.INTEGER,
+        allowNull: false,
         defaultValue: 0
       },
-      deleted_at: Sequelize.DATE,
+      min_transaction: {
+        type: Sequelize.INTEGER,
+        allowNull: true
+      },
+      status: {
+        type: Sequelize.ENUM('active', 'inactive'),
+        allowNull: false,
+        defaultValue: 'active'
+      },
+      description: {
+        type: Sequelize.TEXT,
+        allowNull: true
+      },
+      valid_from: {
+        type: Sequelize.DATE,
+        allowNull: true
+      },
+      valid_until: {
+        type: Sequelize.DATE,
+        allowNull: true
+      },
       created_at: Sequelize.DATE,
-      updated_at: Sequelize.DATE
-    })
+      updated_at: Sequelize.DATE,
+      deleted_at: Sequelize.DATE
+    });
   },
+
   async down(queryInterface) {
-    await queryInterface.dropTable('vouchers')
+    await queryInterface.dropTable('vouchers');
   }
-}
+};
