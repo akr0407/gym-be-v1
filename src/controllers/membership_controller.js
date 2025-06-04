@@ -84,11 +84,15 @@ history: async (req, res) => {
   
       for (const m of list) {
         const end = new Date(m.end_date);
+        const start = new Date(m.start_date);
         if ((m.status === 'active' || m.status === 'upcoming') && end >= today) {
-          const days = Math.ceil((end - today) / (1000 * 60 * 60 * 24));
+          const effectiveStart = m.status === 'upcoming' && start > today ? start : today;
+          // const days = Math.ceil((end - effectiveStart) / (1000 * 60 * 60 * 24));
+          //sesuai hari tanpa 00:00:00
+          const days = Math.ceil((end - effectiveStart) / (1000 * 60 * 60 * 24)) + 1;
           total_remaining_days += days;
         }
-      }
+      }      
   
       return res.json({
         success: true,

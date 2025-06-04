@@ -3,6 +3,11 @@ const { Model } = require('sequelize');
 module.exports = (sequelize, DataTypes) => {
   class transaction extends Model {
     static associate(models) {
+      transaction.belongsTo(models.customer, {
+        foreignKey: 'customer_uuid',
+        as: 'customer'
+      });
+
       transaction.belongsTo(models.member, {
         foreignKey: 'member_uuid',
         as: 'member'
@@ -20,6 +25,10 @@ module.exports = (sequelize, DataTypes) => {
       type: DataTypes.UUID,
       defaultValue: DataTypes.UUIDV4,
       primaryKey: true
+    },
+    customer_uuid: {
+      type: DataTypes.UUID,
+      allowNull: false
     },
     member_uuid: {
       type: DataTypes.UUID,

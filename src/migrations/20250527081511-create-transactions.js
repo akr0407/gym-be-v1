@@ -9,6 +9,16 @@ module.exports = {
         allowNull: false,
         primaryKey: true
       },
+      customer_uuid: {
+        type: Sequelize.UUID,
+        allowNull: false,
+        references: {
+          model: 'customers',
+          key: 'uuid'
+        },
+        onUpdate: 'CASCADE',
+        onDelete: 'CASCADE'
+      },
       member_uuid: {
         type: Sequelize.UUID,
         allowNull: true,
@@ -52,9 +62,18 @@ module.exports = {
         type: Sequelize.TEXT,
         allowNull: true
       },
-      created_at: Sequelize.DATE,
-      updated_at: Sequelize.DATE,
-      deleted_at: Sequelize.DATE
+      created_at: {
+        type: Sequelize.DATE,
+        defaultValue: Sequelize.literal('CURRENT_TIMESTAMP')
+      },
+      updated_at: {
+        type: Sequelize.DATE,
+        defaultValue: Sequelize.literal('CURRENT_TIMESTAMP')
+      },
+      deleted_at: {
+        type: Sequelize.DATE,
+        allowNull: true
+      }
     });
   },
 

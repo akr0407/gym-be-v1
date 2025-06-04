@@ -8,6 +8,12 @@ module.exports = (sequelize, DataTypes) => {
         targetKey: 'uuid',
         as: 'user'
       });
+
+      member.hasMany(models.transaction, {
+        foreignKey: 'member_uuid',
+        as: 'transactions'
+      });
+      
     }
   }
 
@@ -27,11 +33,6 @@ module.exports = (sequelize, DataTypes) => {
     status: {
       type: DataTypes.ENUM('active', 'pending', 'expired', 'suspended'),
       defaultValue: 'pending'
-    },
-    is_guest: {
-      type: DataTypes.BOOLEAN,
-      defaultValue: false,
-      allowNull: false
     },
     user_uuid: {
       type: DataTypes.UUID,

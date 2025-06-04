@@ -1,45 +1,55 @@
+'use strict';
 const { Model } = require('sequelize');
 
-module.exports = (sequelize, DataTypes) => {
+module.exports = (sequelize, Sequelize) => {
   class product extends Model {
     static associate(models) {
-      // belum ada relasi
+      // Tambah relasi jika ada
     }
   }
 
   product.init({
     uuid: {
-      type: DataTypes.UUID,
-      primaryKey: true,
-      defaultValue: DataTypes.UUIDV4
+      type: Sequelize.UUID,
+      defaultValue: Sequelize.UUIDV4,
+      primaryKey: true
     },
     name: {
-      type: DataTypes.STRING,
+      type: Sequelize.STRING,
       allowNull: false
     },
+    category: Sequelize.STRING,
     price: {
-      type: DataTypes.INTEGER,
+      type: Sequelize.INTEGER,
       allowNull: false
-    },
-    stock: {
-      type: DataTypes.INTEGER,
-      allowNull: false,
-      defaultValue: 0
     },
     status: {
-      type: DataTypes.ENUM('active', 'inactive'),
-      allowNull: false,
+      type: Sequelize.ENUM('active', 'inactive'),
       defaultValue: 'active'
+    },
+    is_stockable: {
+      type: Sequelize.BOOLEAN,
+      defaultValue: false
+    },
+    stock: {
+      type: Sequelize.INTEGER,
+      defaultValue: 0
+    },
+    desc: Sequelize.TEXT,
+    is_customized: {
+      type: Sequelize.BOOLEAN,
+      defaultValue: false
+    },
+    custom_options: {
+      type: Sequelize.JSON,
+      allowNull: true
     }
   }, {
     sequelize,
     modelName: 'product',
     tableName: 'products',
     underscored: true,
-    paranoid: true,
-    createdAt: 'created_at',
-    updatedAt: 'updated_at',
-    deletedAt: 'deleted_at'
+    paranoid: true
   });
 
   return product;

@@ -1,39 +1,67 @@
 'use strict';
 
 module.exports = {
-  async up(queryInterface, Sequelize) {
+  up: async (queryInterface, Sequelize) => {
     await queryInterface.createTable('products', {
       uuid: {
         type: Sequelize.UUID,
+        defaultValue: Sequelize.UUIDV4,
         allowNull: false,
-        primaryKey: true,
-        defaultValue: Sequelize.UUIDV4
+        primaryKey: true
       },
       name: {
         type: Sequelize.STRING,
         allowNull: false
       },
+      category: {
+        type: Sequelize.STRING,
+        allowNull: true
+      },
       price: {
         type: Sequelize.INTEGER,
         allowNull: false
-      },
-      stock: {
-        type: Sequelize.INTEGER,
-        allowNull: false,
-        defaultValue: 0
       },
       status: {
         type: Sequelize.ENUM('active', 'inactive'),
         allowNull: false,
         defaultValue: 'active'
       },
-      created_at: Sequelize.DATE,
-      updated_at: Sequelize.DATE,
-      deleted_at: Sequelize.DATE
+      is_stockable: {
+        type: Sequelize.BOOLEAN,
+        defaultValue: false
+      },
+      stock: {
+        type: Sequelize.INTEGER,
+        defaultValue: 0
+      },
+      desc: {
+        type: Sequelize.TEXT,
+        allowNull: true
+      },
+      is_customized: {
+        type: Sequelize.BOOLEAN,
+        defaultValue: false
+      },
+      custom_options: {
+        type: Sequelize.JSON,
+        allowNull: true
+      },
+      created_at: {
+        type: Sequelize.DATE,
+        defaultValue: Sequelize.literal('CURRENT_TIMESTAMP')
+      },
+      updated_at: {
+        type: Sequelize.DATE,
+        defaultValue: Sequelize.literal('CURRENT_TIMESTAMP')
+      },
+      deleted_at: {
+        type: Sequelize.DATE,
+        allowNull: true
+      }
     });
   },
 
-  async down(queryInterface) {
+  down: async (queryInterface) => {
     await queryInterface.dropTable('products');
   }
 };

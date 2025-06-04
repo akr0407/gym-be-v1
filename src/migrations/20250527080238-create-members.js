@@ -38,11 +38,6 @@ module.exports = {
         allowNull: false,
         defaultValue: 'pending'
       },
-      is_guest: {
-        type: Sequelize.BOOLEAN,
-        allowNull: false,
-        defaultValue: false
-      },
       user_uuid: {
         type: Sequelize.UUID,
         allowNull: true,

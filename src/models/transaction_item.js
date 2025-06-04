@@ -43,7 +43,16 @@ module.exports = (sequelize, DataTypes) => {
     subtotal: {
       type: DataTypes.INTEGER,
       allowNull: false
+    },
+    custom_meta: {
+      type: DataTypes.JSON,
+      allowNull: true
+    },
+    note: {
+      type: DataTypes.TEXT,
+      allowNull: true
     }
+    
   }, {
     sequelize,
     modelName: 'transaction_item',

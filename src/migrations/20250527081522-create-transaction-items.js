@@ -42,6 +42,14 @@ module.exports = {
         type: Sequelize.INTEGER,
         allowNull: false
       },
+      custom_meta: {
+        type: Sequelize.JSON,
+        allowNull: true
+      },
+      note: {
+        type: Sequelize.TEXT,
+        allowNull: true
+      },
       created_at: Sequelize.DATE,
       updated_at: Sequelize.DATE
     });

@@ -1,4 +1,4 @@
-const { transaction, transaction_item, member, product, membership_type, voucher, memberships } = require('../models');
+const { transaction, transaction_item, member, product, membership_type, voucher, memberships, customer } = require('../models');
 const { Op } = require('sequelize');
 const { v4: uuidv4 } = require('uuid');
 
@@ -8,17 +8,34 @@ module.exports = {
     const t = await transaction.sequelize.transaction();
     try {
       const {
-        member_uuid,
+        customer_uuid,
         voucher_code,
         payment_method,
         paid_amount,
         total,
         items
       } = req.body;
-
-      // Validasi items
+  
       if (!items || !Array.isArray(items) || items.length === 0) {
         return res.status(400).json({ success: false, message: 'Transaction items are required' });
+      }
+  
+      const customerData = await customer.findByPk(customer_uuid, { include: ['member'] });
+      if (!customerData) {
+        return res.status(404).json({ success: false, message: 'Customer not found' });
+      }
+  
+      const memberData = customerData.member || null;
+
+      // === CEK: Guest tidak boleh beli membership
+      const isGuest = !memberData;
+      const buyingMembership = items.some(i => i.item_type === 'membership');
+
+      if (isGuest && buyingMembership) {
+        return res.status(400).json({
+          success: false,
+          message: 'Hanya member yang bisa membeli paket membership'
+        });
       }
 
       // === VALIDASI VOUCHER ===
@@ -33,18 +50,17 @@ module.exports = {
             valid_until: { [Op.gte]: now }
           }
         });
-
+  
         if (!voucherData) {
           return res.status(400).json({ success: false, message: 'Invalid or expired voucher' });
         }
-
+  
         if (voucherData.max_uses && voucherData.used_count >= voucherData.max_uses) {
           return res.status(400).json({ success: false, message: 'Voucher usage limit reached' });
         }
-
-        const memberData = member_uuid ? await member.findByPk(member_uuid) : null;
-        const is_guest = memberData?.is_guest ?? true;
-
+  
+        const is_guest = memberData === null;
+  
         if (
           (voucherData.target === 'member' && is_guest) ||
           (voucherData.target === 'guest' && !is_guest)
@@ -54,34 +70,36 @@ module.exports = {
             message: `Voucher hanya berlaku untuk ${voucherData.target}`
           });
         }
-
+  
         if (voucherData.min_transaction && total < voucherData.min_transaction) {
           return res.status(400).json({
             success: false,
             message: `Minimum transaction Rp${voucherData.min_transaction} required`
           });
         }
-
+  
         discount = voucherData.type === 'percent'
           ? Math.floor((voucherData.value / 100) * total)
           : voucherData.value;
-
+  
         await voucherData.increment('used_count', { transaction: t });
       }
-
-      // Hitung final dan kembalian
+  
+      // Final & kembalian
       const final_total = total - discount;
       const change_amount = payment_method === 'cash' && paid_amount
         ? paid_amount - final_total
         : 0;
-
+  
       if (change_amount < 0) {
         return res.status(400).json({ success: false, message: 'Paid amount is less than final total' });
       }
-
+  
+      // === SIMPAN TRANSAKSI
       const trx = await transaction.create({
         uuid: uuidv4(),
-        member_uuid,
+        customer_uuid,
+        member_uuid: memberData?.uuid || null,
         voucher_code,
         payment_method,
         paid_amount: paid_amount || 0,
@@ -90,58 +108,67 @@ module.exports = {
         discount,
         final_total
       }, { transaction: t });
-
+  
+      // === TRANSAKSI ITEM
       for (const i of items) {
         let name = '', price = 0;
-
+      
         if (i.item_type === 'product') {
           const prod = await product.findByPk(i.item_uuid);
           if (!prod) throw new Error('Product not found');
           name = prod.name;
           price = prod.price;
         } else if (i.item_type === 'membership') {
-
-        const pkg = await membership_type.findByPk(i.item_uuid);
-        if (!pkg) throw new Error('Membership type not found');
-        name = pkg.packet;
-        price = pkg.price;
-        
-        if (member_uuid) {
+          const pkg = await membership_type.findByPk(i.item_uuid);
+          if (!pkg) throw new Error('Membership type not found');
+          name = pkg.packet;
+          price = pkg.price;
+      
+          // Tambahkan Membership
+          if (memberData) {
             const today = new Date();
             const existing = await memberships.findOne({
-            where: {
-                member_uuid,
+              where: {
+                member_uuid: memberData.uuid,
                 end_date: { [Op.gte]: today }
-            },
-            order: [['end_date', 'DESC']]
+              },
+              order: [['end_date', 'DESC']]
             });
-        
+      
             let start_date = today;
             if (existing) {
-            const end = new Date(existing.end_date);
-            start_date = new Date(end.setDate(end.getDate() + 1));
+              const end = new Date(existing.end_date);
+              start_date = new Date(end.setDate(end.getDate() + 1));
             }
-        
+      
             const end_date = new Date(start_date);
             end_date.setDate(end_date.getDate() + pkg.duration - 1);
-        
+      
             await memberships.create({
-            uuid: uuidv4(),
-            member_uuid,
-            membership_type_uuid: pkg.uuid,
-            transaction_uuid: trx.uuid,
-            start_date,
-            end_date,
-            status: 'active'
+              uuid: uuidv4(),
+              member_uuid: memberData.uuid,
+              membership_type_uuid: pkg.uuid,
+              transaction_uuid: trx.uuid,
+              start_date,
+              end_date,
+              status: 'active'
             }, { transaction: t });
-        }
-        }
-           else {
+          }
+        } else {
           throw new Error('Invalid item_type');
         }
-
-        const subtotal = price * i.quantity;
-
+      
+        // === HITUNG SUBTOTAL + CUSTOM
+        let subtotal = price * i.quantity;
+        if (i.customizations && Array.isArray(i.customizations)) {
+          for (const label of i.customizations) {
+            const match = label.match(/\+\d+/);
+            if (match) {
+              subtotal += parseInt(match[0].replace('+', ''));
+            }
+          }
+        }
+      
         await transaction_item.create({
           transaction_uuid: trx.uuid,
           item_type: i.item_type,
@@ -149,11 +176,13 @@ module.exports = {
           name,
           price,
           quantity: i.quantity,
-          subtotal
+          subtotal,
+          custom_meta: i.customizations || null,
+          note: i.note || null
         }, { transaction: t });
-        
       }
-
+      
+  
       await t.commit();
       return res.status(201).json({ success: true, message: 'Transaction completed', data: trx });
     } catch (err) {
@@ -204,5 +233,42 @@ module.exports = {
         error: err.message
       });
     }
-  }  
+  },
+
+  // GET /transactions/:uuid
+  show: async (req, res) => {
+    try {
+      const { uuid } = req.params;
+
+      const data = await transaction.findOne({
+        where: { uuid },
+        include: [
+          { model: customer, as: 'customer', attributes: ['uuid', 'name', 'email'] },
+          { model: member, as: 'member', attributes: ['uuid', 'name'] },
+          {
+            model: transaction_item,
+            as: 'items',
+            attributes: ['item_type', 'item_uuid', 'name', 'price', 'quantity', 'subtotal', 'custom_meta', 'note']
+          }
+        ]
+      });
+
+      if (!data) {
+        return res.status(404).json({ success: false, message: 'Transaction not found' });
+      }
+
+      return res.json({
+        success: true,
+        message: 'Transaction detail fetched',
+        data
+      });
+    } catch (err) {
+      return res.status(500).json({
+        success: false,
+        message: 'Failed to fetch transaction detail',
+        error: err.message
+      });
+    }
+  },
+
 };
