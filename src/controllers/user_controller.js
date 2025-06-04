@@ -1,4 +1,4 @@
-const { user, role } = require('../models');
+const { user, role, member, instructor } = require('../models');
 const bcrypt = require('bcrypt');
 
 module.exports = {

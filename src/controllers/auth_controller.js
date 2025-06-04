@@ -48,7 +48,7 @@ module.exports = {
       const token = jwt.sign(
         { uuid: found.uuid, role: found.role.name },
         process.env.JWT_SECRET,
-        { expiresIn: '1d' }
+        { expiresIn: '7d' }
       );
 
       return res.json({
