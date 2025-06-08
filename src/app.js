@@ -23,7 +23,7 @@ app.use('/api', routes)
 app.use(error_handler)
 
 // Run server
-const PORT = process.env.PORT || 3000
+const PORT = process.env.PORT || 3003
 app.listen(PORT, () => {
   console.log(`🚀 Server running on port ${PORT}`)
 })

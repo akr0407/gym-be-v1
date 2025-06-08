@@ -1,7 +1,7 @@
 const app = require('./app')                      // Import express app
 const { sequelize } = require('./models')         // Koneksi database
 
-const PORT = process.env.PORT || 3000
+const PORT = process.env.PORT || 3003
 
 // Connect ke database & mulai server
 sequelize.authenticate()
