@@ -1,5 +1,5 @@
-const { memberships, member, membership_type } = require('../models');
-const { Op } = require('sequelize');
+const { memberships, member, membership_type } = require("../models");
+const { Op } = require("sequelize");
 
 // Helper function untuk update status otomatis
 async function updateMembershipStatus() {
@@ -7,24 +7,24 @@ async function updateMembershipStatus() {
 
   // expired
   await memberships.update(
-    { status: 'expired' },
+    { status: "expired" },
     { where: { end_date: { [Op.lt]: today } } }
   );
 
   // upcoming
   await memberships.update(
-    { status: 'upcoming' },
+    { status: "upcoming" },
     { where: { start_date: { [Op.gt]: today } } }
   );
 
   // active
   await memberships.update(
-    { status: 'active' },
+    { status: "active" },
     {
       where: {
         start_date: { [Op.lte]: today },
-        end_date: { [Op.gte]: today }
-      }
+        end_date: { [Op.gte]: today },
+      },
     }
   );
 }
@@ -33,27 +33,60 @@ module.exports = {
   // GET /memberships/active
   active: async (req, res) => {
     try {
-      await updateMembershipStatus(); // ← update otomatis
-
+      await updateMembershipStatus();
+  
       const today = new Date();
-
+  
+      // Ambil semua membership aktif dan upcoming (agar akumulasi jalan)
       const list = await memberships.findAll({
         where: {
-          status: 'active',
-          start_date: { [Op.lte]: today },
-          end_date: { [Op.gte]: today }
+          [Op.or]: [
+            { status: 'active' },
+            { status: 'upcoming' }
+          ]
         },
         include: [
-          { model: member, as: 'member' },
-          { model: membership_type, as: 'type' }
+          { model: member, as: 'member', attributes: ['uuid', 'name'] },
+          { model: membership_type, as: 'type', attributes: ['packet'] }
         ],
-        order: [['end_date', 'ASC']]
+        order: [['start_date', 'ASC']]
       });
-
+  
+      const grouped = {};
+  
+      for (const m of list) {
+        const key = `${m.member_uuid}-${m.membership_type_uuid}`;
+        const start = new Date(m.start_date);
+        const end = new Date(m.end_date);
+        const duration = Math.ceil((end - start) / (1000 * 60 * 60 * 24)) + 1;
+  
+        if (!grouped[key]) {
+          grouped[key] = {
+            member_name: m.member?.name || null,
+            membership_packet: m.type?.packet || null,
+            start_date: start,
+            end_date: end,
+            duration_days: duration,
+            status: m.status === 'active' ? 'active' : 'upcoming'
+          };
+        } else {
+          grouped[key].start_date = new Date(
+            Math.min(grouped[key].start_date.getTime(), start.getTime())
+          );
+          grouped[key].end_date = new Date(
+            Math.max(grouped[key].end_date.getTime(), end.getTime())
+          );
+          grouped[key].duration_days += duration;
+  
+          // Set status jadi 'active' jika salah satu di antaranya aktif
+          if (m.status === 'active') grouped[key].status = 'active';
+        }
+      }
+  
       return res.json({
         success: true,
         message: 'List active memberships',
-        data: list
+        data: Object.values(grouped)
       });
     } catch (err) {
       return res.status(500).json({
@@ -64,50 +97,46 @@ module.exports = {
     }
   },
 
-// GET /memberships/history/:member_uuid
-history: async (req, res) => {
+  // GET /memberships/history/:member_uuid
+  history: async (req, res) => {
     try {
-      await updateMembershipStatus(); // ← update otomatis
+      await updateMembershipStatus();
   
       const { member_uuid } = req.params;
-      const today = new Date();
   
       const list = await memberships.findAll({
         where: { member_uuid },
         include: [
-          { model: membership_type, as: 'type' }
+          { model: membership_type, as: 'type', attributes: ['packet'] }
         ],
-        order: [['start_date', 'DESC']]
+        order: [['start_date', 'ASC']]
       });
   
-      let total_remaining_days = 0;
-  
-      for (const m of list) {
-        const end = new Date(m.end_date);
+      const data = list.map(m => {
         const start = new Date(m.start_date);
-        if ((m.status === 'active' || m.status === 'upcoming') && end >= today) {
-          const effectiveStart = m.status === 'upcoming' && start > today ? start : today;
-          // const days = Math.ceil((end - effectiveStart) / (1000 * 60 * 60 * 24));
-          //sesuai hari tanpa 00:00:00
-          const days = Math.ceil((end - effectiveStart) / (1000 * 60 * 60 * 24)) + 1;
-          total_remaining_days += days;
-        }
-      }      
+        const end = new Date(m.end_date);
+        const duration = Math.ceil((end - start) / (1000 * 60 * 60 * 24)) + 1;
+  
+        return {
+          membership_packet: m.type?.packet || null,
+          start_date: m.start_date,
+          end_date: m.end_date,
+          duration_days: duration,
+          status: m.status
+        };
+      });
   
       return res.json({
         success: true,
         message: 'Membership history fetched',
-        data: {
-          items: list,
-          total_remaining_days
-        }
+        data
       });
     } catch (err) {
       return res.status(500).json({
         success: false,
-        message: 'Failed to fetch membership history',
+        message: 'Failed to fetch history',
         error: err.message
       });
     }
-  }  
+  },
 };

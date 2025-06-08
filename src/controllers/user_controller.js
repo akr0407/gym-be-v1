@@ -5,43 +5,36 @@ module.exports = {
   index: async (req, res) => {
     try {
       const users = await user.findAll({
-        include: { model: role, as: "role" },
-      });
-      return res.json({ success: true, message: "User list", data: users });
-    } catch (err) {
-      return res
-        .status(500)
-        .json({
-          success: false,
-          message: "Failed to fetch users",
-          error: err.message,
-        });
-    }
-  },
-
-  show: async (req, res) => {
-    try {
-      const { uuid } = req.params;
-      const found = await user.findOne({
-        where: { uuid },
-        include: { model: role, as: "role" },
+        attributes: [
+          "uuid",
+          "email",
+          "role_id",
+          "created_at",
+          "updated_at",
+          "deleted_at",
+        ],
+        include: {
+          model: role,
+          as: "role",
+          attributes: ["name"],
+        },
       });
 
-      if (!found) {
-        return res
-          .status(404)
-          .json({ success: false, message: "User not found" });
-      }
+      const data = users.map((u) => {
+        const plain = u.get({ plain: true });
+        return {
+          ...plain,
+          role: plain.role?.name || null, // ubah object { name } → string
+        };
+      });
 
-      return res.json({ success: true, message: "User detail", data: found });
+      return res.json({ success: true, message: "User list", data });
     } catch (err) {
-      return res
-        .status(500)
-        .json({
-          success: false,
-          message: "Failed to fetch user",
-          error: err.message,
-        });
+      return res.status(500).json({
+        success: false,
+        message: "Failed to fetch users",
+        error: err.message,
+      });
     }
   },
 
@@ -63,11 +56,55 @@ module.exports = {
         .status(201)
         .json({ success: true, message: "User created", data: created });
     } catch (err) {
+      return res.status(500).json({
+        success: false,
+        message: "Failed to create user",
+        error: err.message,
+      });
+    }
+  },
+
+  show: async (req, res) => {
+    try {
+      const { uuid } = req.params;
+
+      const userData = await user.findOne({
+        where: { uuid },
+        include: [
+          { model: role, as: "role", attributes: ["name"] },
+          { association: "member", required: false },
+          { association: "instructor", required: false },
+        ],
+      });
+
+      if (!userData) {
+        return res
+          .status(404)
+          .json({ success: false, message: "User not found" });
+      }
+
+      const response = {
+        uuid: userData.uuid,
+        email: userData.email,
+        role_id: userData.role_id,
+        created_at: userData.created_at,
+        updated_at: userData.updated_at,
+        role: userData.role?.name || null,
+        member: userData.member || null,
+        instructor: userData.instructor || null,
+      };
+
+      return res.json({
+        success: true,
+        message: "User detail",
+        data: response,
+      });
+    } catch (err) {
       return res
         .status(500)
         .json({
           success: false,
-          message: "Failed to create user",
+          message: "Failed to fetch user",
           error: err.message,
         });
     }
@@ -78,20 +115,38 @@ module.exports = {
       const { uuid } = req.params;
       const { email, password, role_id } = req.body;
 
-      const found = await user.findByPk(uuid);
-      if (!found) {
+      const userData = await user.findByPk(uuid);
+      if (!userData) {
         return res
           .status(404)
           .json({ success: false, message: "User not found" });
       }
 
-      if (email) found.email = email;
-      if (password) found.password = await bcrypt.hash(password, 10);
-      if (role_id) found.role_id = role_id;
+      if (email && email !== userData.email) {
+        const exists = await user.findOne({ where: { email } });
+        if (exists) {
+          return res
+            .status(400)
+            .json({ success: false, message: "Email already in use" });
+        }
+        userData.email = email;
+      }
 
-      await found.save();
+      if (password) {
+        const bcrypt = require("bcryptjs");
+        const hashed = await bcrypt.hash(password, 10);
+        userData.password = hashed;
+      }
 
-      return res.json({ success: true, message: "User updated", data: found });
+      if (role_id) userData.role_id = role_id;
+
+      await userData.save();
+
+      return res.json({
+        success: true,
+        message: "User updated",
+        data: userData,
+      });
     } catch (err) {
       return res
         .status(500)
@@ -116,21 +171,24 @@ module.exports = {
       await found.destroy();
       return res.json({ success: true, message: "User deleted", data: null });
     } catch (err) {
-      return res
-        .status(500)
-        .json({
-          success: false,
-          message: "Failed to delete user",
-          error: err.message,
-        });
+      return res.status(500).json({
+        success: false,
+        message: "Failed to delete user",
+        error: err.message,
+      });
     }
   },
 
   indexAvailable: async (req, res) => {
     try {
       const users = await user.findAll({
+        attributes: ["uuid", "email", "role_id", "created_at", "updated_at"],
         include: [
-          { model: role, as: "role" },
+          {
+            model: role,
+            as: "role",
+            attributes: ["name"],
+          },
           { association: "member", required: false },
           { association: "instructor", required: false },
         ],
@@ -140,19 +198,25 @@ module.exports = {
         },
       });
 
+      const data = users.map((u) => {
+        const plain = u.get({ plain: true });
+        return {
+          ...plain,
+          role: plain.role?.name || null, // flatten role
+        };
+      });
+
       return res.json({
         success: true,
         message: "Available users for mapping",
-        data: users,
+        data,
       });
     } catch (err) {
-      return res
-        .status(500)
-        .json({
-          success: false,
-          message: "Failed to fetch available users",
-          error: err.message,
-        });
+      return res.status(500).json({
+        success: false,
+        message: "Failed to fetch available users",
+        error: err.message,
+      });
     }
   },
 
@@ -188,13 +252,11 @@ module.exports = {
         data: memberData,
       });
     } catch (err) {
-      return res
-        .status(500)
-        .json({
-          success: false,
-          message: "Failed to map member",
-          error: err.message,
-        });
+      return res.status(500).json({
+        success: false,
+        message: "Failed to map member",
+        error: err.message,
+      });
     }
   },
 
@@ -216,12 +278,10 @@ module.exports = {
           .json({ success: false, message: "Instructor not found" });
 
       if (instructorData.user_uuid) {
-        return res
-          .status(400)
-          .json({
-            success: false,
-            message: "Instructor already linked to a user",
-          });
+        return res.status(400).json({
+          success: false,
+          message: "Instructor already linked to a user",
+        });
       }
 
       instructorData.user_uuid = uuid;
@@ -233,13 +293,11 @@ module.exports = {
         data: instructorData,
       });
     } catch (err) {
-      return res
-        .status(500)
-        .json({
-          success: false,
-          message: "Failed to map instructor",
-          error: err.message,
-        });
+      return res.status(500).json({
+        success: false,
+        message: "Failed to map instructor",
+        error: err.message,
+      });
     }
   },
 

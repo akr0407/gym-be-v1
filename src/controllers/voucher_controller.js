@@ -1,6 +1,6 @@
-const { voucher } = require('../models');
-const { Op, Sequelize } = require('sequelize');
-const { v4: uuidv4 } = require('uuid');
+const { voucher } = require("../models");
+const { Op, Sequelize } = require("sequelize");
+const { v4: uuidv4 } = require("uuid");
 
 module.exports = {
   index: async (req, res) => {
@@ -15,67 +15,129 @@ module.exports = {
 
       const { count, rows } = await voucher.findAndCountAll({
         where,
-        order: [['created_at', 'DESC']],
+        order: [["created_at", "DESC"]],
         limit: parseInt(limit),
-        offset
+        offset,
       });
 
       return res.json({
         success: true,
-        message: 'Voucher list fetched',
+        message: "Voucher list fetched",
         data: {
           total: count,
           page: parseInt(page),
           total_pages: Math.ceil(count / limit),
-          items: rows
-        }
+          items: rows,
+        },
       });
     } catch (err) {
-      return res.status(500).json({ success: false, message: 'Failed to fetch vouchers', error: err.message });
+      return res
+        .status(500)
+        .json({
+          success: false,
+          message: "Failed to fetch vouchers",
+          error: err.message,
+        });
     }
   },
 
   show: async (req, res) => {
     try {
       const found = await voucher.findByPk(req.params.uuid);
-      if (!found) return res.status(404).json({ success: false, message: 'Voucher not found' });
+      if (!found)
+        return res
+          .status(404)
+          .json({ success: false, message: "Voucher not found" });
 
-      return res.json({ success: true, message: 'Voucher detail', data: found });
+      return res.json({
+        success: true,
+        message: "Voucher detail",
+        data: found,
+      });
     } catch (err) {
-      return res.status(500).json({ success: false, message: 'Failed to get voucher', error: err.message });
+      return res
+        .status(500)
+        .json({
+          success: false,
+          message: "Failed to get voucher",
+          error: err.message,
+        });
     }
   },
 
   create: async (req, res) => {
     try {
+      const { code } = req.body;
+
+      // Cek duplikat code
+      const exists = await voucher.findOne({ where: { code } });
+      if (exists) {
+        return res.status(400).json({
+          success: false,
+          message: "Kode voucher sudah digunakan",
+        });
+      }
+
       const created = await voucher.create({ ...req.body, uuid: uuidv4() });
-      return res.status(201).json({ success: true, message: 'Voucher created', data: created });
+
+      return res.status(201).json({
+        success: true,
+        message: "Voucher created",
+        data: created,
+      });
     } catch (err) {
-      return res.status(500).json({ success: false, message: 'Failed to create voucher', error: err.message });
+      console.error("Voucher create error:", err); // ⬅️ DEBUG
+      return res.status(500).json({
+        success: false,
+        message: "Failed to create voucher",
+        error: err.message,
+      });
     }
   },
 
   update: async (req, res) => {
     try {
       const found = await voucher.findByPk(req.params.uuid);
-      if (!found) return res.status(404).json({ success: false, message: 'Voucher not found' });
+      if (!found)
+        return res
+          .status(404)
+          .json({ success: false, message: "Voucher not found" });
 
       await found.update(req.body);
-      return res.json({ success: true, message: 'Voucher updated', data: found });
+      return res.json({
+        success: true,
+        message: "Voucher updated",
+        data: found,
+      });
     } catch (err) {
-      return res.status(500).json({ success: false, message: 'Failed to update voucher', error: err.message });
+      return res
+        .status(500)
+        .json({
+          success: false,
+          message: "Failed to update voucher",
+          error: err.message,
+        });
     }
   },
 
   destroy: async (req, res) => {
     try {
       const found = await voucher.findByPk(req.params.uuid);
-      if (!found) return res.status(404).json({ success: false, message: 'Voucher not found' });
+      if (!found)
+        return res
+          .status(404)
+          .json({ success: false, message: "Voucher not found" });
 
       await found.destroy();
-      return res.json({ success: true, message: 'Voucher deleted' });
+      return res.json({ success: true, message: "Voucher deleted" });
     } catch (err) {
-      return res.status(500).json({ success: false, message: 'Failed to delete voucher', error: err.message });
+      return res
+        .status(500)
+        .json({
+          success: false,
+          message: "Failed to delete voucher",
+          error: err.message,
+        });
     }
   },
 
@@ -85,30 +147,42 @@ module.exports = {
       const { is_guest } = req.query;
 
       const where = {
-        status: 'active',
+        status: "active",
         valid_from: { [Op.lte]: now },
         valid_until: { [Op.gte]: now },
         [Op.or]: [
           { max_uses: null },
-          { max_uses: { [Op.gt]: 0 }, used_count: { [Op.lt]: Sequelize.col('max_uses') } }
-        ]
+          {
+            max_uses: { [Op.gt]: 0 },
+            used_count: { [Op.lt]: Sequelize.col("max_uses") },
+          },
+        ],
       };
 
-      if (is_guest === 'true') {
-        where.target = { [Op.in]: ['guest', 'all'] };
-      } else if (is_guest === 'false') {
-        where.target = { [Op.in]: ['member', 'all'] };
+      if (is_guest === "true") {
+        where.target = { [Op.in]: ["guest", "all"] };
+      } else if (is_guest === "false") {
+        where.target = { [Op.in]: ["member", "all"] };
       }
 
-      const list = await voucher.findAll({ where, order: [['valid_until', 'ASC']] });
+      const list = await voucher.findAll({
+        where,
+        order: [["valid_until", "ASC"]],
+      });
 
       return res.json({
         success: true,
-        message: 'Available vouchers',
-        data: list
+        message: "Available vouchers",
+        data: list,
       });
     } catch (err) {
-      return res.status(500).json({ success: false, message: 'Failed to get vouchers', error: err.message });
+      return res
+        .status(500)
+        .json({
+          success: false,
+          message: "Failed to get vouchers",
+          error: err.message,
+        });
     }
-  }
+  },
 };

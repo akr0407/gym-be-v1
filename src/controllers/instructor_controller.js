@@ -1,106 +1,177 @@
-const { instructor, user } = require('../models');
+const { instructor, user } = require("../models");
 
 module.exports = {
-    index: async (req, res) => {
-        try {
-          const { page = 1, limit = 10, search = '' } = req.query;
-          const offset = (parseInt(page) - 1) * parseInt(limit);
-      
-          const whereClause = search
-            ? { name: { [Op.like]: `%${search}%` } }
-            : {};
-      
-          const { count, rows } = await instructor.findAndCountAll({
-            where: whereClause,
-            limit: parseInt(limit),
-            offset,
-            include: { model: user, as: 'user' },
-            order: [['created_at', 'DESC']]
-          });
-      
-          return res.json({
-            success: true,
-            message: 'Paginated instructor list',
-            data: {
-              total: count,
-              page: parseInt(page),
-              total_pages: Math.ceil(count / limit),
-              items: rows
-            }
-          });
-        } catch (err) {
-          return res.status(500).json({ success: false, message: 'Failed to fetch instructors', error: err.message });
-        }
-    },
+  index: async (req, res) => {
+    try {
+      const { page = 1, limit = 10, search = "" } = req.query;
+      const offset = (parseInt(page) - 1) * parseInt(limit);
+
+      const whereClause = search ? { name: { [Op.like]: `%${search}%` } } : {};
+
+      const { count, rows } = await instructor.findAndCountAll({
+        where: whereClause,
+        limit: parseInt(limit),
+        offset,
+        include: { model: user, as: "user" },
+        order: [["created_at", "DESC"]],
+      });
+
+      return res.json({
+        success: true,
+        message: "Paginated instructor list",
+        data: {
+          total: count,
+          page: parseInt(page),
+          total_pages: Math.ceil(count / limit),
+          items: rows,
+        },
+      });
+    } catch (err) {
+      return res.status(500).json({
+        success: false,
+        message: "Failed to fetch instructors",
+        error: err.message,
+      });
+    }
+  },
 
   show: async (req, res) => {
     try {
       const { uuid } = req.params;
       const found = await instructor.findOne({
         where: { uuid },
-        include: { model: user, as: 'user' }
+        include: { model: user, as: "user" },
       });
 
       if (!found) {
-        return res.status(404).json({ success: false, message: 'Instructor not found' });
+        return res
+          .status(404)
+          .json({ success: false, message: "Instructor not found" });
       }
 
-      return res.json({ success: true, message: 'Instructor detail', data: found });
+      return res.json({
+        success: true,
+        message: "Instructor detail",
+        data: found,
+      });
     } catch (err) {
-      return res.status(500).json({ success: false, message: 'Failed to fetch instructor', error: err.message });
+      return res.status(500).json({
+        success: false,
+        message: "Failed to fetch instructor",
+        error: err.message,
+      });
     }
   },
 
   create: async (req, res) => {
     try {
-        const { name, gender, phone, email, birth_date, address, status, user_uuid } = req.body;
-  
-        if (user_uuid) {
-          const used = await instructor.findOne({ where: { user_uuid } });
-          if (used) {
-            return res.status(400).json({ success: false, message: 'User already linked to a instructor' });
-          }
-        }
-  
-        const created = await instructor.create({ name, gender, phone, email, birth_date, address, status, user_uuid });
-  
-        return res.status(201).json({ success: true, message: 'Instructor created', data: created });
-      } catch (err) {
-        return res.status(500).json({ success: false, message: 'Failed to create instructor', error: err.message });
-      }
-    },
+      const {
+        name,
+        gender,
+        phone,
+        email,
+        birth_date,
+        address,
+        status,
+        user_uuid,
+      } = req.body;
 
-    update: async (req, res) => {
-        try {
-          const { uuid } = req.params;
-          const { name, email, phone, specialization, address } = req.body;
-      
-          const found = await instructor.findByPk(uuid);
-          if (!found) {
-            return res.status(404).json({ success: false, message: 'Instructor not found' });
-          }
-      
-          Object.assign(found, { name, email, phone, specialization, address });
-          await found.save();
-      
-          return res.json({ success: true, message: 'Instructor updated', data: found });
-        } catch (err) {
-          return res.status(500).json({ success: false, message: 'Failed to update instructor', error: err.message });
+      // 🚫 Cek apakah email sudah dipakai oleh instructor lain
+      const emailExists = await instructor.findOne({ where: { email } });
+      if (emailExists) {
+        return res.status(400).json({
+          success: false,
+          message: "Email sudah terdaftar pada instructor lain",
+        });
+      }
+
+      // 🚫 Cek apakah user_uuid sudah digunakan
+      if (user_uuid) {
+        const used = await instructor.findOne({ where: { user_uuid } });
+        if (used) {
+          return res.status(400).json({
+            success: false,
+            message: "User already linked to a instructor",
+          });
         }
-      },
+      }
+
+      const created = await instructor.create({
+        name,
+        gender,
+        phone,
+        email,
+        birth_date,
+        address,
+        status,
+        user_uuid,
+      });
+
+      return res.status(201).json({
+        success: true,
+        message: "Instructor created",
+        data: created,
+      });
+    } catch (err) {
+      return res.status(500).json({
+        success: false,
+        message: "Failed to create instructor",
+        error: err.message,
+      });
+    }
+  },
+
+  update: async (req, res) => {
+    try {
+      const { uuid } = req.params;
+      const { name, email, phone, specialization, address } = req.body;
+
+      const found = await instructor.findByPk(uuid);
+      if (!found) {
+        return res
+          .status(404)
+          .json({ success: false, message: "Instructor not found" });
+      }
+
+      Object.assign(found, { name, email, phone, specialization, address });
+      await found.save();
+
+      return res.json({
+        success: true,
+        message: "Instructor updated",
+        data: found,
+      });
+    } catch (err) {
+      return res.status(500).json({
+        success: false,
+        message: "Failed to update instructor",
+        error: err.message,
+      });
+    }
+  },
 
   destroy: async (req, res) => {
     try {
       const { uuid } = req.params;
       const found = await instructor.findByPk(uuid);
       if (!found) {
-        return res.status(404).json({ success: false, message: 'Instructor not found' });
+        return res
+          .status(404)
+          .json({ success: false, message: "Instructor not found" });
       }
 
       await found.destroy();
-      return res.json({ success: true, message: 'Instructor deleted', data: null });
+      return res.json({
+        success: true,
+        message: "Instructor deleted",
+        data: null,
+      });
     } catch (err) {
-      return res.status(500).json({ success: false, message: 'Failed to delete instructor', error: err.message });
+      return res.status(500).json({
+        success: false,
+        message: "Failed to delete instructor",
+        error: err.message,
+      });
     }
   },
 
@@ -108,16 +179,26 @@ module.exports = {
     try {
       const found = await instructor.findOne({
         where: { user_uuid: req.user.uuid },
-        include: { model: user, as: 'user' }
+        include: { model: user, as: "user" },
       });
-  
+
       if (!found) {
-        return res.status(404).json({ success: false, message: 'Instructor profile not found' });
+        return res
+          .status(404)
+          .json({ success: false, message: "Instructor profile not found" });
       }
-  
-      return res.json({ success: true, message: 'Instructor profile', data: found });
+
+      return res.json({
+        success: true,
+        message: "Instructor profile",
+        data: found,
+      });
     } catch (err) {
-      return res.status(500).json({ success: false, message: 'Failed to fetch instructor profile', error: err.message });
+      return res.status(500).json({
+        success: false,
+        message: "Failed to fetch instructor profile",
+        error: err.message,
+      });
     }
   },
 
@@ -125,27 +206,42 @@ module.exports = {
     try {
       const { uuid } = req.params;
       const { user_uuid } = req.body;
-  
+
       const instructorData = await instructor.findByPk(uuid);
       if (!instructorData) {
-        return res.status(404).json({ success: false, message: 'Instructor not found' });
+        return res
+          .status(404)
+          .json({ success: false, message: "Instructor not found" });
       }
-  
+
       if (!user_uuid) {
-        return res.status(400).json({ success: false, message: 'user_uuid is required' });
+        return res
+          .status(400)
+          .json({ success: false, message: "user_uuid is required" });
       }
-  
+
       const used = await instructor.findOne({ where: { user_uuid } });
       if (used) {
-        return res.status(400).json({ success: false, message: 'User already mapped to another instructor' });
+        return res.status(400).json({
+          success: false,
+          message: "User already mapped to another instructor",
+        });
       }
-  
+
       instructorData.user_uuid = user_uuid;
       await instructorData.save();
-  
-      return res.json({ success: true, message: 'User mapped to instructor', data: instructorData });
+
+      return res.json({
+        success: true,
+        message: "User mapped to instructor",
+        data: instructorData,
+      });
     } catch (err) {
-      return res.status(500).json({ success: false, message: 'Failed to map user', error: err.message });
+      return res.status(500).json({
+        success: false,
+        message: "Failed to map user",
+        error: err.message,
+      });
     }
   },
 
@@ -153,14 +249,16 @@ module.exports = {
     try {
       const data = await instructor.findAll({
         where: { user_uuid: null },
-        order: [['created_at', 'DESC']]
+        order: [["created_at", "DESC"]],
       });
-  
-      return res.json({ success: true, message: 'Unlinked instructors', data });
+
+      return res.json({ success: true, message: "Unlinked instructors", data });
     } catch (err) {
-      return res.status(500).json({ success: false, message: 'Failed to fetch unlinked instructors', error: err.message });
+      return res.status(500).json({
+        success: false,
+        message: "Failed to fetch unlinked instructors",
+        error: err.message,
+      });
     }
   },
-  
-  
 };

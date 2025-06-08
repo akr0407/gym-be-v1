@@ -26,11 +26,12 @@ module.exports = (sequelize, DataTypes) => {
     sequelize,
     modelName: 'role',
     tableName: 'roles',
-    underscored: true,
     timestamps: true,
     paranoid: true,
+    underscored: true,
     createdAt: 'created_at',
-    updatedAt: 'updated_at'
+    updatedAt: 'updated_at',
+    deletedAt: 'deleted_at'
   })
 
   return role
