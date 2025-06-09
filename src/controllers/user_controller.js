@@ -9,13 +9,11 @@ module.exports = {
       });
       return res.json({ success: true, message: "User list", data: users });
     } catch (err) {
-      return res
-        .status(500)
-        .json({
-          success: false,
-          message: "Failed to fetch users",
-          error: err.message,
-        });
+      return res.status(500).json({
+        success: false,
+        message: "Failed to fetch users",
+        error: err.message,
+      });
     }
   },
 
@@ -35,13 +33,11 @@ module.exports = {
 
       return res.json({ success: true, message: "User detail", data: found });
     } catch (err) {
-      return res
-        .status(500)
-        .json({
-          success: false,
-          message: "Failed to fetch user",
-          error: err.message,
-        });
+      return res.status(500).json({
+        success: false,
+        message: "Failed to fetch user",
+        error: err.message,
+      });
     }
   },
 
@@ -63,13 +59,11 @@ module.exports = {
         .status(201)
         .json({ success: true, message: "User created", data: created });
     } catch (err) {
-      return res
-        .status(500)
-        .json({
-          success: false,
-          message: "Failed to create user",
-          error: err.message,
-        });
+      return res.status(500).json({
+        success: false,
+        message: "Failed to create user",
+        error: err.message,
+      });
     }
   },
 
@@ -93,13 +87,11 @@ module.exports = {
 
       return res.json({ success: true, message: "User updated", data: found });
     } catch (err) {
-      return res
-        .status(500)
-        .json({
-          success: false,
-          message: "Failed to update user",
-          error: err.message,
-        });
+      return res.status(500).json({
+        success: false,
+        message: "Failed to update user",
+        error: err.message,
+      });
     }
   },
 
@@ -116,13 +108,11 @@ module.exports = {
       await found.destroy();
       return res.json({ success: true, message: "User deleted", data: null });
     } catch (err) {
-      return res
-        .status(500)
-        .json({
-          success: false,
-          message: "Failed to delete user",
-          error: err.message,
-        });
+      return res.status(500).json({
+        success: false,
+        message: "Failed to delete user",
+        error: err.message,
+      });
     }
   },
 
@@ -146,13 +136,11 @@ module.exports = {
         data: users,
       });
     } catch (err) {
-      return res
-        .status(500)
-        .json({
-          success: false,
-          message: "Failed to fetch available users",
-          error: err.message,
-        });
+      return res.status(500).json({
+        success: false,
+        message: "Failed to fetch available users",
+        error: err.message,
+      });
     }
   },
 
@@ -179,6 +167,22 @@ module.exports = {
           .json({ success: false, message: "Member already linked to a user" });
       }
 
+      // 🔒 Cek apakah user sudah termapping ke member lain
+      const existing = await member.findOne({
+        where: {
+          user_uuid: uuid,
+          uuid: { [require("sequelize").Op.ne]: member_uuid }, // pastikan bukan diri sendiri
+        },
+      });
+      if (existing) {
+        return res
+          .status(400)
+          .json({
+            success: false,
+            message: "User already linked to another member",
+          });
+      }
+
       memberData.user_uuid = uuid;
       await memberData.save();
 
@@ -188,13 +192,11 @@ module.exports = {
         data: memberData,
       });
     } catch (err) {
-      return res
-        .status(500)
-        .json({
-          success: false,
-          message: "Failed to map member",
-          error: err.message,
-        });
+      return res.status(500).json({
+        success: false,
+        message: "Failed to map member",
+        error: err.message,
+      });
     }
   },
 
@@ -216,12 +218,10 @@ module.exports = {
           .json({ success: false, message: "Instructor not found" });
 
       if (instructorData.user_uuid) {
-        return res
-          .status(400)
-          .json({
-            success: false,
-            message: "Instructor already linked to a user",
-          });
+        return res.status(400).json({
+          success: false,
+          message: "Instructor already linked to a user",
+        });
       }
 
       instructorData.user_uuid = uuid;
@@ -233,13 +233,11 @@ module.exports = {
         data: instructorData,
       });
     } catch (err) {
-      return res
-        .status(500)
-        .json({
-          success: false,
-          message: "Failed to map instructor",
-          error: err.message,
-        });
+      return res.status(500).json({
+        success: false,
+        message: "Failed to map instructor",
+        error: err.message,
+      });
     }
   },
 

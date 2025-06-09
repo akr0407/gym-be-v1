@@ -5,6 +5,7 @@ const auth = require('../middlewares/auth_middleware');
 
 // List & Search + Pagination
 router.get('/', auth(['admin', 'staff']), CustomerController.index);
+router.get('/available-members', auth(['admin', 'staff']), CustomerController.availableMembers);
 
 // Detail
 router.get('/:uuid', auth(['admin', 'staff']), CustomerController.show);

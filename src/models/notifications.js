@@ -1,13 +1,33 @@
-'use strict';
+"use strict";
 module.exports = (sequelize, DataTypes) => {
-  const notifications = sequelize.define('notifications', {
-    enable_notif_email: DataTypes.BOOLEAN,
-    enable_notif_sms: DataTypes.BOOLEAN,
-    enable_notif_wa: DataTypes.BOOLEAN,
-    send_reminder_days: DataTypes.INTEGER,
-  }, {
-    tableName: 'notifications',
-    underscored: true,
-  });
+  const notifications = sequelize.define(
+    "notifications",
+    {
+      enable_notif_email: {
+        type: DataTypes.BOOLEAN,
+        defaultValue: false,
+        allowNull: true,
+      },
+      enable_notif_sms: {
+        type: DataTypes.BOOLEAN,
+        defaultValue: false,
+        allowNull: true,
+      },
+      enable_notif_wa: {
+        type: DataTypes.BOOLEAN,
+        defaultValue: false,
+        allowNull: true,
+      },
+      send_reminder_days: {
+        type: DataTypes.INTEGER,
+        defaultValue: 3,
+        allowNull: true,
+      },
+    },
+    {
+      tableName: "notifications",
+      underscored: true,
+    }
+  );
   return notifications;
 };
