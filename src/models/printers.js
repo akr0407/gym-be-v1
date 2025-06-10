@@ -6,7 +6,7 @@ module.exports = (sequelize, DataTypes) => {
       url_print_agent: { type: DataTypes.STRING, allowNull: true },
       printer: { type: DataTypes.STRING, allowNull: true },
       printer_type: {
-        type: DataTypes.ENUM("struk", "kitchen", "bar"),
+        type: DataTypes.STRING,
         allowNull: true,
       },
     },

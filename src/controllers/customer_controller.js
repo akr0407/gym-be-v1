@@ -84,9 +84,19 @@ module.exports = {
     try {
       const { name, email, phone, member_uuid } = req.body;
 
+      // Cek email
+      const emailUsed = await customer.findOne({ where: { email } });
+      if (emailUsed) {
+        return res.status(400).json({
+          success: false,
+          message: "Email sudah digunakan oleh customer lain",
+        });
+      }
+
+      // Cek member_uuid
       if (member_uuid) {
-        const exists = await customer.findOne({ where: { member_uuid } });
-        if (exists) {
+        const memberUsed = await customer.findOne({ where: { member_uuid } });
+        if (memberUsed) {
           return res.status(400).json({
             success: false,
             message: "Member sudah ditautkan ke customer lain",
@@ -124,19 +134,35 @@ module.exports = {
 
       const data = await customer.findByPk(uuid);
       if (!data) {
-        return res
-          .status(404)
-          .json({ success: false, message: "Customer tidak ditemukan" });
+        return res.status(404).json({
+          success: false,
+          message: "Customer tidak ditemukan",
+        });
       }
 
+      // Cek email jika diganti
+      const emailUsed = await customer.findOne({
+        where: {
+          email,
+          uuid: { [Op.ne]: uuid },
+        },
+      });
+      if (emailUsed) {
+        return res.status(400).json({
+          success: false,
+          message: "Email sudah digunakan oleh customer lain",
+        });
+      }
+
+      // Cek member_uuid jika diganti
       if (member_uuid) {
-        const exists = await customer.findOne({
+        const memberUsed = await customer.findOne({
           where: {
             member_uuid,
             uuid: { [Op.ne]: uuid },
           },
         });
-        if (exists) {
+        if (memberUsed) {
           return res.status(400).json({
             success: false,
             message: "Member sudah ditautkan ke customer lain",

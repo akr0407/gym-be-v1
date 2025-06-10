@@ -34,32 +34,32 @@ module.exports = {
 
   create: async (req, res) => {
     try {
-      const { url_print_agent, printers } = req.body;
+      const { url_print_agent, printers: printerMap } = req.body;
 
-      if (!url_print_agent || !printers || typeof printers !== "object") {
+      if (!url_print_agent || !printerMap || typeof printerMap !== "object") {
         return res.status(400).json({
           success: false,
           message: "Invalid payload",
         });
       }
 
-      for (const type in printers) {
-        if (!printers[type]) continue;
+      for (const type in printerMap) {
+        if (!printerMap[type]) continue;
 
-        // Cek apakah printer_type sudah ada
-        const exists = await printersModel.findOne({
+        const exists = await printers.findOne({
           where: { printer_type: type },
         });
+
         if (exists) {
           return res.status(400).json({
             success: false,
-            message: `Printer type "${type}" sudah digunakan`,
+            message: "Printer type yang di input sudah ada",
           });
         }
 
-        await printersModel.create({
+        await printers.create({
           url_print_agent,
-          printer: printers[type],
+          printer: printerMap[type],
           printer_type: type,
         });
       }
@@ -79,11 +79,18 @@ module.exports = {
 
   update: async (req, res) => {
     try {
-      const { url_print_agent, printers: printersPayload } = req.body;
+      const { url_print_agent, printers: printerMap } = req.body;
+
+      if (!url_print_agent || !printerMap || typeof printerMap !== "object") {
+        return res.status(400).json({
+          success: false,
+          message: "Invalid payload",
+        });
+      }
 
       const updated = [];
 
-      for (const [printer_type, printer] of Object.entries(printersPayload)) {
+      for (const [printer_type, printer] of Object.entries(printerMap)) {
         const existing = await printers.findOne({ where: { printer_type } });
 
         if (existing) {
