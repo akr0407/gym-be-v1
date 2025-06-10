@@ -134,6 +134,7 @@ module.exports = {
           change_amount: change,
           total,
           discount,
+          tax_amount: tax,
           final_total,
         },
         { transaction: t }
@@ -258,7 +259,11 @@ module.exports = {
       return res.status(201).json({
         success: true,
         message: "Transaction completed",
-        data: trx,
+        data: {
+          ...trx.toJSON(),
+          tax_amount: tax, 
+        },
+      
       });
     } catch (err) {
       await t.rollback();
