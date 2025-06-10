@@ -30,6 +30,7 @@ router.delete('/payments/:id', pay.destroy);
 // Printers
 router.get('/printers', print.index);
 router.get('/printers/:id', print.show);
+router.get('/printers/type/:type', print.getByType);
 router.post('/printers', print.create);
 router.put('/printers/:id', print.update);
 router.delete('/printers/:id', print.destroy);

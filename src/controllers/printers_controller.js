@@ -11,25 +11,62 @@ module.exports = {
     return res.json({ success: true, message: "Detail fetched", data });
   },
 
+  getByType: async (req, res) => {
+    try {
+      const { type } = req.params;
+      const data = await printers.findOne({ where: { printer_type: type } });
+
+      if (!data) {
+        return res
+          .status(404)
+          .json({ success: false, message: "Printer tidak ditemukan" });
+      }
+
+      return res.json({ success: true, message: "Printer ditemukan", data });
+    } catch (err) {
+      return res.status(500).json({
+        success: false,
+        message: "Gagal mengambil data printer",
+        error: err.message,
+      });
+    }
+  },
+
   create: async (req, res) => {
     try {
-      const { url_print_agent, printers: printersPayload } = req.body;
+      const { url_print_agent, printers } = req.body;
 
-      const created = [];
-
-      for (const [printer_type, printer] of Object.entries(printersPayload)) {
-        const data = await printers.create({
-          url_print_agent,
-          printer,
-          printer_type,
+      if (!url_print_agent || !printers || typeof printers !== "object") {
+        return res.status(400).json({
+          success: false,
+          message: "Invalid payload",
         });
-        created.push(data);
+      }
+
+      for (const type in printers) {
+        if (!printers[type]) continue;
+
+        // Cek apakah printer_type sudah ada
+        const exists = await printersModel.findOne({
+          where: { printer_type: type },
+        });
+        if (exists) {
+          return res.status(400).json({
+            success: false,
+            message: `Printer type "${type}" sudah digunakan`,
+          });
+        }
+
+        await printersModel.create({
+          url_print_agent,
+          printer: printers[type],
+          printer_type: type,
+        });
       }
 
       return res.status(201).json({
         success: true,
-        message: "Pengaturan printer berhasil disimpan",
-        data: created,
+        message: "Printer berhasil disimpan",
       });
     } catch (err) {
       return res.status(500).json({

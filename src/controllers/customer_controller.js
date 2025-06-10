@@ -1,16 +1,44 @@
-const { customer, member_uuid } = require("../models");
+const { customer, member } = require("../models");
 const { v4: uuidv4 } = require("uuid");
 const { Op } = require("sequelize");
 
 module.exports = {
-  // === GET LIST ===
+  // === GET ALL CUSTOMERS with SEARCH + PAGINATION ===
   index: async (req, res) => {
     try {
-      const data = await customer.findAll();
+      const { page = 1, limit = 10, search = "", type = "all" } = req.query;
+      const offset = (page - 1) * limit;
+
+      const whereClause = {
+        ...(search && {
+          [Op.or]: [
+            { name: { [Op.like]: `%${search}%` } },
+            { email: { [Op.like]: `%${search}%` } },
+            { phone: { [Op.like]: `%${search}%` } },
+          ],
+        }),
+        ...(type === "guest" && { member_uuid: null }),
+        ...(type === "member" && { member_uuid: { [Op.ne]: null } }),
+      };
+
+      const { rows, count } = await customer.findAndCountAll({
+        where: whereClause,
+        include: [{ model: member, as: "member" }],
+        offset: parseInt(offset),
+        limit: parseInt(limit),
+        order: [["created_at", "DESC"]],
+      });
+
       return res.json({
         success: true,
-        message: "Customer list fetched",
-        data,
+        message: "Daftar customer berhasil diambil",
+        data: {
+          items: rows,
+          total: count,
+          page: parseInt(page),
+          limit: parseInt(limit),
+          totalPages: Math.ceil(count / limit),
+        },
       });
     } catch (err) {
       return res.status(500).json({
@@ -21,20 +49,31 @@ module.exports = {
     }
   },
 
-  // === DETAIL ===
+  // === GET DETAIL CUSTOMER BY UUID ===
   show: async (req, res) => {
     try {
-      const data = await customer.findByPk(req.params.uuid);
+      const { uuid } = req.params;
+
+      const data = await customer.findOne({
+        where: { uuid },
+        include: [{ model: member, as: "member" }],
+      });
+
       if (!data) {
         return res
           .status(404)
           .json({ success: false, message: "Customer tidak ditemukan" });
       }
-      return res.json({ success: true, message: "Customer detail", data });
+
+      return res.json({
+        success: true,
+        message: "Detail customer berhasil diambil",
+        data,
+      });
     } catch (err) {
       return res.status(500).json({
         success: false,
-        message: "Gagal mengambil detail customer",
+        message: "Gagal mengambil data customer",
         error: err.message,
       });
     }
