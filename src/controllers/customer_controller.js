@@ -1,20 +1,58 @@
-const { customer, member } = require("../models");
-const { Op } = require("sequelize");
+const { customer, member_uuid } = require("../models");
 const { v4: uuidv4 } = require("uuid");
+const { Op } = require("sequelize");
 
 module.exports = {
-  // === CREATE CUSTOMER ===
+  // === GET LIST ===
+  index: async (req, res) => {
+    try {
+      const data = await customer.findAll();
+      return res.json({
+        success: true,
+        message: "Customer list fetched",
+        data,
+      });
+    } catch (err) {
+      return res.status(500).json({
+        success: false,
+        message: "Gagal mengambil data customer",
+        error: err.message,
+      });
+    }
+  },
+
+  // === DETAIL ===
+  show: async (req, res) => {
+    try {
+      const data = await customer.findByPk(req.params.uuid);
+      if (!data) {
+        return res
+          .status(404)
+          .json({ success: false, message: "Customer tidak ditemukan" });
+      }
+      return res.json({ success: true, message: "Customer detail", data });
+    } catch (err) {
+      return res.status(500).json({
+        success: false,
+        message: "Gagal mengambil detail customer",
+        error: err.message,
+      });
+    }
+  },
+
+  // === CREATE ===
   create: async (req, res) => {
     try {
       const { name, email, phone, member_uuid } = req.body;
 
-      // 🚫 Cek apakah email sudah terdaftar di customer lain
-      const emailExists = await customer.findOne({ where: { email } });
-      if (emailExists) {
-        return res.status(400).json({
-          success: false,
-          message: "Email sudah terdaftar pada customer lain",
-        });
+      if (member_uuid) {
+        const exists = await customer.findOne({ where: { member_uuid } });
+        if (exists) {
+          return res.status(400).json({
+            success: false,
+            message: "Member sudah ditautkan ke customer lain",
+          });
+        }
       }
 
       const data = await customer.create({
@@ -39,102 +77,35 @@ module.exports = {
     }
   },
 
-  // === GET ALL CUSTOMERS with SEARCH + PAGINATION ===
-  index: async (req, res) => {
-    try {
-      const { page = 1, limit = 10, search = "", type = "all" } = req.query;
-      const offset = (page - 1) * limit;
-
-      const whereClause = {
-        ...(search && {
-          [Op.or]: [
-            { name: { [Op.like]: `%${search}%` } },
-            { email: { [Op.like]: `%${search}%` } },
-            { phone: { [Op.like]: `%${search}%` } },
-          ],
-        }),
-        ...(type === "guest" && { member_uuid: null }),
-        ...(type === "member" && { member_uuid: { [Op.ne]: null } }),
-      };
-
-      const { rows, count } = await customer.findAndCountAll({
-        where: whereClause,
-        include: [{ model: member, as: "member" }],
-        offset: parseInt(offset),
-        limit: parseInt(limit),
-        order: [["created_at", "DESC"]],
-      });
-
-      return res.json({
-        success: true,
-        message: "Daftar customer berhasil diambil",
-        data: {
-          items: rows,
-          total: count,
-          page: parseInt(page),
-          limit: parseInt(limit),
-          totalPages: Math.ceil(count / limit),
-        },
-      });
-    } catch (err) {
-      return res.status(500).json({
-        success: false,
-        message: "Gagal mengambil data customer",
-        error: err.message,
-      });
-    }
-  },
-
-  // === GET DETAIL CUSTOMER BY UUID ===
-  show: async (req, res) => {
-    try {
-      const { uuid } = req.params;
-
-      const data = await customer.findOne({
-        where: { uuid },
-        include: [{ model: member, as: "member" }],
-      });
-
-      if (!data) {
-        return res
-          .status(404)
-          .json({ success: false, message: "Customer tidak ditemukan" });
-      }
-
-      return res.json({
-        success: true,
-        message: "Detail customer berhasil diambil",
-        data,
-      });
-    } catch (err) {
-      return res.status(500).json({
-        success: false,
-        message: "Gagal mengambil data customer",
-        error: err.message,
-      });
-    }
-  },
-
-  // === UPDATE CUSTOMER ===
+  // === UPDATE ===
   update: async (req, res) => {
     try {
       const { uuid } = req.params;
       const { name, email, phone, member_uuid } = req.body;
 
-      const data = await customer.findOne({ where: { uuid } });
+      const data = await customer.findByPk(uuid);
       if (!data) {
         return res
           .status(404)
           .json({ success: false, message: "Customer tidak ditemukan" });
       }
 
-      await data.update({
-        name,
-        email,
-        phone,
-        member_uuid: member_uuid || null,
-      });
+      if (member_uuid) {
+        const exists = await customer.findOne({
+          where: {
+            member_uuid,
+            uuid: { [Op.ne]: uuid },
+          },
+        });
+        if (exists) {
+          return res.status(400).json({
+            success: false,
+            message: "Member sudah ditautkan ke customer lain",
+          });
+        }
+      }
 
+      await data.update({ name, email, phone, member_uuid });
       return res.json({
         success: true,
         message: "Customer berhasil diperbarui",
@@ -149,12 +120,10 @@ module.exports = {
     }
   },
 
-  // === DELETE CUSTOMER ===
+  // === DELETE ===
   destroy: async (req, res) => {
     try {
-      const { uuid } = req.params;
-
-      const data = await customer.findOne({ where: { uuid } });
+      const data = await customer.findByPk(req.params.uuid);
       if (!data) {
         return res
           .status(404)
@@ -162,16 +131,42 @@ module.exports = {
       }
 
       await data.destroy();
-
       return res.json({
         success: true,
-        message: "Customer berhasil dihapus",
+        message: "Customer dihapus",
         data: null,
       });
     } catch (err) {
       return res.status(500).json({
         success: false,
         message: "Gagal menghapus customer",
+        error: err.message,
+      });
+    }
+  },
+
+  availableMembers: async (req, res) => {
+    try {
+      const data = await member.findAll({
+        where: {
+          user_uuid: { [Op.ne]: null },
+          uuid: {
+            [Op.notIn]: sequelize.literal(`(
+            SELECT member_uuid FROM customers WHERE member_uuid IS NOT NULL
+          )`),
+          },
+        },
+      });
+
+      return res.json({
+        success: true,
+        message: "Daftar member yang belum di-mapping customer",
+        data,
+      });
+    } catch (err) {
+      return res.status(500).json({
+        success: false,
+        message: "Gagal mengambil data",
         error: err.message,
       });
     }

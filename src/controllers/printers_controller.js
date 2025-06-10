@@ -1,38 +1,84 @@
-const { printers } = require('../models');
+const { printers } = require("../models");
 
 module.exports = {
   index: async (req, res) => {
     const data = await printers.findAll();
-    return res.json({ success: true, message: 'List fetched', data });
+    return res.json({ success: true, message: "List fetched", data });
   },
 
   show: async (req, res) => {
     const data = await printers.findByPk(req.params.id);
-    return res.json({ success: true, message: 'Detail fetched', data });
+    return res.json({ success: true, message: "Detail fetched", data });
   },
 
   create: async (req, res) => {
-    const data = await printers.create({
-      url_print_agent: req.body.url_print_agent,
-      printer: req.body.printer,
-      printer_type: req.body.printer_type || 'struk' // default if not provided
-    });
-    return res.json({ success: true, message: 'Created', data });
+    try {
+      const { url_print_agent, printers: printersPayload } = req.body;
+
+      const created = [];
+
+      for (const [printer_type, printer] of Object.entries(printersPayload)) {
+        const data = await printers.create({
+          url_print_agent,
+          printer,
+          printer_type,
+        });
+        created.push(data);
+      }
+
+      return res.status(201).json({
+        success: true,
+        message: "Pengaturan printer berhasil disimpan",
+        data: created,
+      });
+    } catch (err) {
+      return res.status(500).json({
+        success: false,
+        message: "Gagal menyimpan pengaturan printer",
+        error: err.message,
+      });
+    }
   },
 
   update: async (req, res) => {
-    const data = await printers.findByPk(req.params.id);
-    await data.update({
-      url_print_agent: req.body.url_print_agent,
-      printer: req.body.printer,
-      printer_type: req.body.printer_type || data.printer_type
-    });
-    return res.json({ success: true, message: 'Updated', data });
+    try {
+      const { url_print_agent, printers: printersPayload } = req.body;
+
+      const updated = [];
+
+      for (const [printer_type, printer] of Object.entries(printersPayload)) {
+        const existing = await printers.findOne({ where: { printer_type } });
+
+        if (existing) {
+          await existing.update({ url_print_agent, printer });
+          updated.push(existing);
+        } else {
+          const created = await printers.create({
+            url_print_agent,
+            printer,
+            printer_type,
+          });
+          updated.push(created);
+        }
+      }
+
+      return res.json({
+        success: true,
+        message: "Pengaturan printer berhasil diperbarui",
+        data: updated,
+      });
+    } catch (err) {
+      return res.status(500).json({
+        success: false,
+        message: "Gagal memperbarui pengaturan printer",
+        error: err.message,
+      });
+    }
   },
 
   destroy: async (req, res) => {
     const data = await printers.findByPk(req.params.id);
     await data.destroy();
-    return res.json({ success: true, message: 'Deleted', data: null });
-  }
+    return res.json({ success: true, message: "Deleted", data: null });
+  },
 };

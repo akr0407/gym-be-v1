@@ -1,13 +1,21 @@
-'use strict';
+"use strict";
 module.exports = (sequelize, DataTypes) => {
-  const payments = sequelize.define('payments', {
-    payment_provider: DataTypes.STRING,
-    api_key: DataTypes.STRING,
-    is_tax_enable: DataTypes.BOOLEAN,
-    tax_service: DataTypes.STRING,
-  }, {
-    tableName: 'payments',
-    underscored: true,
-  });
+  const payments = sequelize.define(
+    "payments",
+    {
+      payment_provider: { type: DataTypes.STRING, allowNull: true },
+      api_key: { type: DataTypes.STRING, allowNull: true },
+      is_tax_enable: {
+        type: DataTypes.BOOLEAN,
+        defaultValue: false,
+        allowNull: true,
+      },
+      tax_service: { type: DataTypes.STRING, allowNull: true },
+    },
+    {
+      tableName: "payments",
+      underscored: true,
+    }
+  );
   return payments;
 };

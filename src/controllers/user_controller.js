@@ -5,19 +5,24 @@ module.exports = {
   index: async (req, res) => {
     try {
       const users = await user.findAll({
-        attributes: [
-          "uuid",
-          "email",
-          "role_id",
-          "created_at",
-          "updated_at",
-          "deleted_at",
-        ],
-        include: {
-          model: role,
-          as: "role",
-          attributes: ["name"],
-        },
+        include: { model: role, as: "role" },
+      });
+      return res.json({ success: true, message: "User list", data: users });
+    } catch (err) {
+      return res.status(500).json({
+        success: false,
+        message: "Failed to fetch users",
+        error: err.message,
+      });
+    }
+  },
+
+  show: async (req, res) => {
+    try {
+      const { uuid } = req.params;
+      const found = await user.findOne({
+        where: { uuid },
+        include: { model: role, as: "role" },
       });
 
       const data = users.map((u) => {
@@ -32,7 +37,7 @@ module.exports = {
     } catch (err) {
       return res.status(500).json({
         success: false,
-        message: "Failed to fetch users",
+        message: "Failed to fetch user",
         error: err.message,
       });
     }
@@ -61,52 +66,6 @@ module.exports = {
         message: "Failed to create user",
         error: err.message,
       });
-    }
-  },
-
-  show: async (req, res) => {
-    try {
-      const { uuid } = req.params;
-
-      const userData = await user.findOne({
-        where: { uuid },
-        include: [
-          { model: role, as: "role", attributes: ["name"] },
-          { association: "member", required: false },
-          { association: "instructor", required: false },
-        ],
-      });
-
-      if (!userData) {
-        return res
-          .status(404)
-          .json({ success: false, message: "User not found" });
-      }
-
-      const response = {
-        uuid: userData.uuid,
-        email: userData.email,
-        role_id: userData.role_id,
-        created_at: userData.created_at,
-        updated_at: userData.updated_at,
-        role: userData.role?.name || null,
-        member: userData.member || null,
-        instructor: userData.instructor || null,
-      };
-
-      return res.json({
-        success: true,
-        message: "User detail",
-        data: response,
-      });
-    } catch (err) {
-      return res
-        .status(500)
-        .json({
-          success: false,
-          message: "Failed to fetch user",
-          error: err.message,
-        });
     }
   },
 
@@ -148,13 +107,11 @@ module.exports = {
         data: userData,
       });
     } catch (err) {
-      return res
-        .status(500)
-        .json({
-          success: false,
-          message: "Failed to update user",
-          error: err.message,
-        });
+      return res.status(500).json({
+        success: false,
+        message: "Failed to update user",
+        error: err.message,
+      });
     }
   },
 
@@ -241,6 +198,22 @@ module.exports = {
         return res
           .status(400)
           .json({ success: false, message: "Member already linked to a user" });
+      }
+
+      // 🔒 Cek apakah user sudah termapping ke member lain
+      const existing = await member.findOne({
+        where: {
+          user_uuid: uuid,
+          uuid: { [require("sequelize").Op.ne]: member_uuid }, // pastikan bukan diri sendiri
+        },
+      });
+      if (existing) {
+        return res
+          .status(400)
+          .json({
+            success: false,
+            message: "User already linked to another member",
+          });
       }
 
       memberData.user_uuid = uuid;
