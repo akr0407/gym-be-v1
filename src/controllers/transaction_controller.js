@@ -249,6 +249,11 @@ module.exports = {
       const { count, rows } = await transaction.findAndCountAll({
         where,
         include: [
+          {
+            model: customer,
+            as: "customer",
+            attributes: ["uuid", "name", "email", "phone"],
+          },
           { model: member, as: "member" },
           {
             model: transaction_item,
