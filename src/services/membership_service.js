@@ -19,7 +19,7 @@ async function processMembershipPurchase({
   const end_date = new Date(start_date);
   end_date.setDate(end_date.getDate() + pkg.duration - 1);
 
-  const status = start_date > today ? "pending" : "active";
+  const status = start_date > today ? "upcoming" : "active";
 
   await memberships.create(
     {
