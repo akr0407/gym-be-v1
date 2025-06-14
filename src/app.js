@@ -5,6 +5,7 @@ const morgan = require('morgan')
 const dotenv = require('dotenv')
 const routes = require('./routes')
 const { error_handler } = require('./middlewares/error_handler')
+const runMembershipStatusJob = require('./jobs/membership_status_job');
 
 dotenv.config()
 
@@ -21,6 +22,9 @@ app.use('/api', routes)
 
 // Global error handler
 app.use(error_handler)
+
+// ⏰ Jalankan cron job
+runMembershipStatusJob();
 
 // Run server
 const PORT = process.env.PORT || 3003
