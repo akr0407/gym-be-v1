@@ -19,7 +19,11 @@ async function processMembershipPurchase({
   const end_date = new Date(start_date);
   end_date.setDate(end_date.getDate() + pkg.duration - 1);
 
-  const status = start_date > today ? "upcoming" : "active";
+  const onlyDate = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
+
+  const status = onlyDate(start_date) > onlyDate(today) ? "upcoming" : "active";
+
+  console.log(`[DEBUG] insert membership status: ${status}`);
 
   await memberships.create(
     {
@@ -34,8 +38,10 @@ async function processMembershipPurchase({
     { transaction: trx }
   );
 
+  const memberStatus = status === "upcoming" ? "pending" : status;
+
   await member.update(
-    { status },
+    { status: memberStatus },
     {
       where: { uuid: memberData.uuid },
       transaction: trx,
