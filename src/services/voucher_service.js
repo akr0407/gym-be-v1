@@ -19,10 +19,11 @@ async function validateVoucher(code, total, isGuest) {
     throw new Error("Voucher usage limit reached");
   }
 
-  if ((voucherData.target === "member" && isGuest) ||
-      (voucherData.target === "guest" && !isGuest)) {
-    throw new Error(`Voucher hanya untuk ${voucherData.target}`);
-  }
+  // Allow all users to use the voucher if it's not restricted
+  // if ((voucherData.target === "member" && isGuest) ||
+  //     (voucherData.target === "guest" && !isGuest)) {
+  //   throw new Error(`Voucher hanya untuk ${voucherData.target}`);
+  // }
 
   if (voucherData.min_transaction && total < voucherData.min_transaction) {
     throw new Error(`Minimum transaction Rp${voucherData.min_transaction} required`);

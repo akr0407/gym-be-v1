@@ -12,7 +12,11 @@ const {
 const { Op } = require("sequelize");
 const { v4: uuidv4 } = require("uuid");
 const { validateVoucher } = require("../services/voucher_service");
-const { calculateTax } = require("../services/payment_service");
+const {
+  calculateTax,
+  validateFrontendTotal,
+} = require("../services/payment_service");
+
 const { calculateSubtotal } = require("../services/item_service");
 const { processMembershipPurchase } = require("../services/membership_service");
 
@@ -68,6 +72,19 @@ module.exports = {
         );
         discount = result.discount;
         voucherData = result.voucherData;
+      }
+
+      const { isValid, computedTotal, errorMessage } = validateFrontendTotal(
+        items,
+        total
+      );
+
+      if (!isValid) {
+        return res.status(400).json({
+          success: false,
+          message: errorMessage,
+          computed_total: computedTotal,
+        });
       }
 
       // === Hitung pajak
