@@ -11,10 +11,11 @@ module.exports = {
 
       const { count, rows } = await member.findAndCountAll({
         where: whereClause,
-        limit: parseInt(limit),
-        offset,
         include: { model: user, as: "user" },
         order: [["created_at", "DESC"]],
+        limit: parseInt(limit),
+        offset,
+        distinct: true, // ✅ ini penting jika ada relasi
       });
 
       return res.json({
@@ -28,13 +29,11 @@ module.exports = {
         },
       });
     } catch (err) {
-      return res
-        .status(500)
-        .json({
-          success: false,
-          message: "Failed to fetch members",
-          error: err.message,
-        });
+      return res.status(500).json({
+        success: false,
+        message: "Failed to fetch members",
+        error: err.message,
+      });
     }
   },
 
@@ -54,13 +53,11 @@ module.exports = {
 
       return res.json({ success: true, message: "Member detail", data: found });
     } catch (err) {
-      return res
-        .status(500)
-        .json({
-          success: false,
-          message: "Failed to fetch member",
-          error: err.message,
-        });
+      return res.status(500).json({
+        success: false,
+        message: "Failed to fetch member",
+        error: err.message,
+      });
     }
   },
 
@@ -76,10 +73,10 @@ module.exports = {
         status,
         user_uuid,
       } = req.body;
-  
+
       // Normalisasi "null" jadi null
       if (user_uuid === "null") user_uuid = null;
-  
+
       // 🚫 Cek email member sudah digunakan
       const emailExists = await member.findOne({ where: { email } });
       if (emailExists) {
@@ -88,7 +85,7 @@ module.exports = {
           message: "Email sudah terdaftar pada member lain",
         });
       }
-  
+
       // ✅ Validasi user_uuid jika diisi
       if (user_uuid) {
         const exists = await user.findOne({
@@ -100,7 +97,7 @@ module.exports = {
             message: "User not found or deleted",
           });
         }
-  
+
         const used = await member.findOne({ where: { user_uuid } });
         if (used) {
           return res.status(400).json({
@@ -109,7 +106,7 @@ module.exports = {
           });
         }
       }
-  
+
       const created = await member.create({
         name,
         gender,
@@ -120,7 +117,7 @@ module.exports = {
         status,
         user_uuid,
       });
-  
+
       return res.status(201).json({
         success: true,
         message: "Member created",
@@ -156,13 +153,11 @@ module.exports = {
         data: found,
       });
     } catch (err) {
-      return res
-        .status(500)
-        .json({
-          success: false,
-          message: "Failed to update member",
-          error: err.message,
-        });
+      return res.status(500).json({
+        success: false,
+        message: "Failed to update member",
+        error: err.message,
+      });
     }
   },
 
@@ -179,13 +174,11 @@ module.exports = {
       await found.destroy();
       return res.json({ success: true, message: "Member deleted", data: null });
     } catch (err) {
-      return res
-        .status(500)
-        .json({
-          success: false,
-          message: "Failed to delete member",
-          error: err.message,
-        });
+      return res.status(500).json({
+        success: false,
+        message: "Failed to delete member",
+        error: err.message,
+      });
     }
   },
 
@@ -208,13 +201,11 @@ module.exports = {
         data: found,
       });
     } catch (err) {
-      return res
-        .status(500)
-        .json({
-          success: false,
-          message: "Failed to fetch member profile",
-          error: err.message,
-        });
+      return res.status(500).json({
+        success: false,
+        message: "Failed to fetch member profile",
+        error: err.message,
+      });
     }
   },
 
@@ -238,12 +229,10 @@ module.exports = {
 
       const used = await member.findOne({ where: { user_uuid } });
       if (used) {
-        return res
-          .status(400)
-          .json({
-            success: false,
-            message: "User already mapped to another member",
-          });
+        return res.status(400).json({
+          success: false,
+          message: "User already mapped to another member",
+        });
       }
 
       memberData.user_uuid = user_uuid;
@@ -255,13 +244,11 @@ module.exports = {
         data: memberData,
       });
     } catch (err) {
-      return res
-        .status(500)
-        .json({
-          success: false,
-          message: "Failed to map user",
-          error: err.message,
-        });
+      return res.status(500).json({
+        success: false,
+        message: "Failed to map user",
+        error: err.message,
+      });
     }
   },
 
@@ -274,13 +261,11 @@ module.exports = {
 
       return res.json({ success: true, message: "Unlinked members", data });
     } catch (err) {
-      return res
-        .status(500)
-        .json({
-          success: false,
-          message: "Failed to fetch unlinked members",
-          error: err.message,
-        });
+      return res.status(500).json({
+        success: false,
+        message: "Failed to fetch unlinked members",
+        error: err.message,
+      });
     }
   },
 };

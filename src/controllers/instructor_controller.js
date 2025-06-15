@@ -10,10 +10,11 @@ module.exports = {
 
       const { count, rows } = await instructor.findAndCountAll({
         where: whereClause,
-        limit: parseInt(limit),
-        offset,
         include: { model: user, as: "user" },
         order: [["created_at", "DESC"]],
+        limit: parseInt(limit),
+        offset,
+        distinct: true, // ✅ ini penting untuk mencegah duplikasi count
       });
 
       return res.json({

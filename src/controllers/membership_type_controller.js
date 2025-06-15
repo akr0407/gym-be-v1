@@ -32,6 +32,7 @@ module.exports = {
         limit: parseInt(limit),
         offset,
         order: [["created_at", "DESC"]],
+        distinct: true, // ✅ Tambahkan ini untuk mencegah count dobel
       });
 
       return res.json({
@@ -45,13 +46,11 @@ module.exports = {
         },
       });
     } catch (err) {
-      return res
-        .status(500)
-        .json({
-          success: false,
-          message: "Failed to fetch membership types",
-          error: err.message,
-        });
+      return res.status(500).json({
+        success: false,
+        message: "Failed to fetch membership types",
+        error: err.message,
+      });
     }
   },
 
@@ -72,13 +71,11 @@ module.exports = {
         data: item,
       });
     } catch (err) {
-      return res
-        .status(500)
-        .json({
-          success: false,
-          message: "Failed to fetch detail",
-          error: err.message,
-        });
+      return res.status(500).json({
+        success: false,
+        message: "Failed to fetch detail",
+        error: err.message,
+      });
     }
   },
 
@@ -129,13 +126,11 @@ module.exports = {
         data: item,
       });
     } catch (err) {
-      return res
-        .status(500)
-        .json({
-          success: false,
-          message: "Failed to update",
-          error: err.message,
-        });
+      return res.status(500).json({
+        success: false,
+        message: "Failed to update",
+        error: err.message,
+      });
     }
   },
 
@@ -157,13 +152,11 @@ module.exports = {
         data: null,
       });
     } catch (err) {
-      return res
-        .status(500)
-        .json({
-          success: false,
-          message: "Failed to delete",
-          error: err.message,
-        });
+      return res.status(500).json({
+        success: false,
+        message: "Failed to delete",
+        error: err.message,
+      });
     }
   },
 };

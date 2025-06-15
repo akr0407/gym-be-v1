@@ -27,6 +27,7 @@ module.exports = {
         offset: parseInt(offset),
         limit: parseInt(limit),
         order: [["created_at", "DESC"]],
+        distinct: true, // ✅ ini penting agar count tetap akurat
       });
 
       return res.json({

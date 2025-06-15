@@ -3,23 +3,23 @@ const { memberships, member } = require("../models");
 const { Op } = require("sequelize");
 
 function runMembershipStatusJob() {
-  cron.schedule("1 0 * * *", async () => {
-    console.log("[CRON] ⏰ Running membership status updater (00:01)");
+  cron.schedule("0 6 * * *", async () => {
+    console.log("[CRON] ⏰ Running membership status updater (06:00)");
 
     const today = new Date();
     today.setHours(0, 0, 0, 0); // normalize ke jam 00:00:00
 
-    // === 1. Pending → Active
-    const pendingToActivate = await memberships.findAll({
+    // === 1. Upcoming → Active
+    const upcomingToActivate = await memberships.findAll({
       where: {
-        status: "pending",
+        status: "upcoming",
         start_date: { [Op.lte]: today },
       },
     });
 
-    console.log(`[CRON] 🔄 ${pendingToActivate.length} membership(s) to activate`);
+    console.log(`[CRON] 🔄 ${upcomingToActivate.length} membership(s) to activate`);
 
-    for (const m of pendingToActivate) {
+    for (const m of upcomingToActivate) {
       await m.update({ status: "active" });
 
       // Update status member ke active

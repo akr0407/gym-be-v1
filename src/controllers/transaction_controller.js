@@ -239,14 +239,12 @@ module.exports = {
   // === INDEX ===
   index: async (req, res) => {
     try {
-      const { page = 1, limit = 10, payment_method, member_uuid } = req.query;
-      const offset = (parseInt(page) - 1) * parseInt(limit);
+      let { page, limit, payment_method } = req.query;
 
       const where = {};
       if (payment_method) where.payment_method = payment_method;
-      if (member_uuid) where.member_uuid = member_uuid;
 
-      const { count, rows } = await transaction.findAndCountAll({
+      let options = {
         where,
         include: [
           {
@@ -261,9 +259,19 @@ module.exports = {
             attributes: ["item_type", "name", "quantity", "price", "subtotal"],
           },
         ],
-        limit: parseInt(limit),
-        offset,
         order: [["created_at", "DESC"]],
+      };
+
+      if (page && limit) {
+        page = parseInt(page);
+        limit = parseInt(limit);
+        options.limit = limit;
+        options.offset = (page - 1) * limit;
+      }
+
+      const { count, rows } = await transaction.findAndCountAll({
+        ...options,
+        distinct: true, // ✅ tambahkan ini
       });
 
       return res.json({
@@ -271,8 +279,8 @@ module.exports = {
         message: "Transaction list fetched",
         data: {
           total: count,
-          page: parseInt(page),
-          total_pages: Math.ceil(count / limit),
+          page: page ? page : 1,
+          total_pages: limit ? Math.ceil(count / limit) : 1,
           items: rows,
         },
       });
@@ -284,7 +292,6 @@ module.exports = {
       });
     }
   },
-
   // GET /transactions/:uuid
   show: async (req, res) => {
     try {
