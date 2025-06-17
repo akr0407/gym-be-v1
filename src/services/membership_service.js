@@ -7,13 +7,27 @@ async function processMembershipPurchase({
   trx,
   transaction_uuid,
   activeMembership,
+  startDateOverride,
 }) {
   const today = new Date();
-  let start_date = today;
+  let start_date = startDateOverride || today;
 
-  if (activeMembership?.end_date) {
-    const endDate = new Date(activeMembership.end_date);
-    start_date = new Date(endDate.getTime() + 86400000); // +1 hari
+  if (!startDateOverride) {
+    if (!activeMembership) {
+      activeMembership = await memberships.findOne({
+        where: {
+          member_uuid: memberData.uuid,
+          end_date: { [Op.gte]: today },
+        },
+        order: [["end_date", "DESC"]],
+        transaction: trx,
+      });
+    }
+
+    if (activeMembership?.end_date) {
+      const endDate = new Date(activeMembership.end_date);
+      start_date = new Date(endDate.getTime() + 86400000);
+    }
   }
 
   const end_date = new Date(start_date);

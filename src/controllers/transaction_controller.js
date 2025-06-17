@@ -14,7 +14,7 @@ const { v4: uuidv4 } = require("uuid");
 const { validateVoucher } = require("../services/voucher_service");
 const {
   calculateTax,
-  validateFrontendTotal,
+  computeTotalFromItems ,
 } = require("../services/payment_service");
 
 const { calculateSubtotal } = require("../services/item_service");
@@ -74,28 +74,36 @@ module.exports = {
         voucherData = result.voucherData;
       }
 
-      const { isValid, computedTotal, errorMessage } = validateFrontendTotal(
-        items,
-        total
-      );
+      // === Hitung ulang total dari item + diskon + pajak
+      const subtotal = computeTotalFromItems(items);
 
-      if (!isValid) {
+      if (voucherData) {
+        discount =
+          voucherData.type === "percent"
+            ? (voucherData.value / 100) * subtotal
+            : voucherData.value;
+      }
+
+      const tax = await calculateTax(subtotal, discount);
+      const computedTotal = Math.round(subtotal - discount + tax);
+
+      // === Validasi total frontend vs backend
+      if (computedTotal !== total) {
         return res.status(400).json({
           success: false,
-          message: errorMessage,
+          message: `Total mismatch: frontend sent ${total}, actual is ${computedTotal}`,
           computed_total: computedTotal,
         });
       }
 
       // === Hitung pajak
-      const tax = await calculateTax(total, discount);
-      const final_total = total - discount + tax;
+      const final_total = total;
       const change = paid - final_total;
 
       if (change < 0) {
         return res.status(400).json({
           success: false,
-          message: "Paid amount is less than final total",
+          message: "Paid amount is less than final total " + final_total,
         });
       }
 
@@ -134,18 +142,6 @@ module.exports = {
       const productMap = new Map(products.map((p) => [p.uuid, p]));
       const membershipMap = new Map(membershipsList.map((m) => [m.uuid, m]));
 
-      let activeMembership = null;
-      if (memberData) {
-        activeMembership = await memberships.findOne({
-          where: {
-            member_uuid: memberData.uuid,
-            end_date: { [Op.gte]: new Date() },
-          },
-          order: [["end_date", "DESC"]],
-          transaction: t,
-        });
-      }
-
       const transactionItems = [];
 
       for (const item of items) {
@@ -171,32 +167,23 @@ module.exports = {
           price = p.price;
         }
 
+        let membershipStart = new Date(); // tracking start membership
+
         if (item_type === "membership" && membershipMap.has(item_uuid)) {
           const pkg = membershipMap.get(item_uuid);
           name = pkg.packet;
           price = pkg.price;
 
           if (memberData) {
-            console.log(
-              `[DEBUG] Insert membership: ${pkg.packet} for member ${memberData.uuid}`
-            );
-
-            await processMembershipPurchase({
+            const result = await processMembershipPurchase({
               memberData,
               pkg,
               trx: t,
               transaction_uuid: trx.uuid,
-              activeMembership,
+              startDateOverride: membershipStart,
             });
 
-            activeMembership = await memberships.findOne({
-              where: {
-                member_uuid: memberData.uuid,
-                end_date: { [Op.gte]: new Date() },
-              },
-              order: [["end_date", "DESC"]],
-              transaction: t,
-            });
+            membershipStart = new Date(result.end_date.getTime() + 86400000); // next start
           }
         }
 
