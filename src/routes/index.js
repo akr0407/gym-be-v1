@@ -13,6 +13,7 @@ const customer_routes = require('./customer_route')
 const product_routes = require('./product_routes')
 const attendance_routes = require('./attendance_route')
 const settings_routes = require('./settings_routes')
+const class_routes = require('./class_routes');
 
 // route auth
 router.use('/auth', auth_route)
@@ -27,5 +28,6 @@ router.use('/customers', customer_routes);
 router.use('/products', product_routes);
 router.use('/attendances', attendance_routes);
 router.use('/settings', settings_routes);
+router.use('/classes', class_routes);
 
 module.exports = router
