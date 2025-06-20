@@ -171,20 +171,22 @@ module.exports = {
 
   booking_create: async (req, res) => {
     try {
-      const booking = await ClassService.attendClass({
+      const data = await class_booking.create({
         class_session_id: req.body.class_session_id,
         buyer_uuid: req.body.buyer_uuid,
+        class_access_id: req.body.class_access_id, // integer FK
+        status: "booked",
       });
 
       res.json({
         success: true,
-        message: "Berhasil melakukan absensi kelas",
-        data: booking,
+        message: "Berhasil melakukan booking kelas",
+        data,
       });
     } catch (err) {
       res.status(400).json({
         success: false,
-        message: err.message || "Gagal absensi",
+        message: err.message || "Gagal booking kelas",
       });
     }
   },
@@ -192,9 +194,35 @@ module.exports = {
   booking_update: async (req, res) => {
     const data = await class_booking.findByPk(req.params.id);
     if (!data)
-      return res.status(404).json({ success: false, message: "Not found" });
-    await data.update(req.body);
-    res.json({ success: true, message: "Booking updated", data });
+      return res
+        .status(404)
+        .json({ success: false, message: "Booking tidak ditemukan" });
+
+    const newStatus = req.body.status;
+    const classAccessId = data.class_access_id; // pakai kolom `class_access_id` INTEGER
+
+    if (newStatus === "attended" && data.status !== "attended") {
+      const credit = await class_access_credit.findByPk(classAccessId);
+      if (!credit)
+        return res
+          .status(400)
+          .json({ success: false, message: "Kredit tidak ditemukan" });
+
+      if (credit.remaining_sessions <= 0)
+        return res
+          .status(400)
+          .json({ success: false, message: "Sisa kredit habis" });
+
+      await credit.decrement("remaining_sessions");
+    }
+
+    await data.update({ status: newStatus });
+
+    res.json({
+      success: true,
+      message: "Status booking berhasil diubah",
+      data,
+    });
   },
 
   booking_destroy: async (req, res) => {
