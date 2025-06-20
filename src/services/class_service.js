@@ -1,5 +1,6 @@
 const { class_access_credit, class_booking, class_session, class_package } = require('../models');
 const { Op, Sequelize } = require('sequelize');
+const { v4: uuidv4 } = require('uuid');
 
 async function attendClass({ class_session_id, buyer_uuid }) {
   const session = await class_session.findByPk(class_session_id);
@@ -42,6 +43,29 @@ async function attendClass({ class_session_id, buyer_uuid }) {
   return booking;
 }
 
+async function processClassPurchase({ buyer_uuid, pkg, trx, transaction_uuid }) {
+  const today = new Date();
+  const valid_until = new Date(today.getTime() + (pkg.valid_days || 0) * 86400000);
+
+  console.log("[DEBUG] Creating class_access_credit...", pkg);
+  await class_access_credit.create(
+    {
+      id: undefined,
+      buyer_uuid,
+      class_package_id: pkg.id,
+      remaining_sessions: pkg.total_sessions,
+      valid_until,
+      source_transaction: transaction_uuid,
+    },
+    { transaction: trx }
+  );
+  console.log("[DEBUG] class_access_credit created");
+
+  return { valid_until, remaining_sessions: pkg.total_sessions };
+}
+
+
 module.exports = {
   attendClass,
+  processClassPurchase,
 };

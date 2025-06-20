@@ -8,20 +8,23 @@ const {
   memberships,
   customer,
   payments,
+  class_package,
 } = require("../models");
 const { Op } = require("sequelize");
 const { v4: uuidv4 } = require("uuid");
 const { validateVoucher } = require("../services/voucher_service");
 const {
   calculateTax,
-  computeTotalFromItems ,
+  computeTotalFromItems,
 } = require("../services/payment_service");
 
 const { calculateSubtotal } = require("../services/item_service");
 const { processMembershipPurchase } = require("../services/membership_service");
+const { processClassPurchase } = require("../services/class_service");
 
 module.exports = {
   create: async (req, res) => {
+    console.time("TRANSACTION_CREATE");
     const t = await transaction.sequelize.transaction();
     try {
       const {
@@ -139,14 +142,73 @@ module.exports = {
         membership_type.findAll({ where: { uuid: membershipUUIDs } }),
       ]);
 
+      const classIDs = items
+        .filter((i) => {
+          const type = (i.type || i.item_type || "").toLowerCase();
+          return type === "class" && i.id !== undefined;
+        })
+        .map((i) => String(i.id))
+        .filter((id) => !isNaN(parseInt(id)));
+
+      const classPackages = await class_package.findAll({
+        where: { id: classIDs.map((id) => parseInt(id)) }, // tetap query pakai int
+      });
+
+      // === Validasi jumlah item harus cocok dengan hasil DB
+      const uniqueProductUUIDs = [...new Set(productUUIDs)];
+      const uniqueMembershipUUIDs = [...new Set(membershipUUIDs)];
+      const uniqueClassIDs = [...new Set(classIDs.map((id) => parseInt(id)))];
+
+      if (products.length !== uniqueProductUUIDs.length) {
+        return res.status(400).json({
+          success: false,
+          message: "Produk tidak valid atau tidak ditemukan",
+        });
+      }
+
+      if (membershipsList.length !== uniqueMembershipUUIDs.length) {
+        return res.status(400).json({
+          success: false,
+          message: "Paket membership tidak valid atau tidak ditemukan",
+        });
+      }
+
+      if (classPackages.length !== uniqueClassIDs.length) {
+        return res.status(400).json({
+          success: false,
+          message: "Paket kelas tidak valid atau tidak ditemukan",
+        });
+      }
+
+      const classMap = new Map(classPackages.map((p) => [String(p.id), p])); // map pakai string
       const productMap = new Map(products.map((p) => [p.uuid, p]));
       const membershipMap = new Map(membershipsList.map((m) => [m.uuid, m]));
 
       const transactionItems = [];
 
       for (const item of items) {
-        const item_uuid = item.item_uuid || item.uuid || null;
+        console.log("[ITEM LOOP]", { type: item.type, id: item.id });
+
         const item_type = item.item_type || item.type || null;
+        const allowedTypes = ["product", "membership", "class"];
+        if (!allowedTypes.includes(item_type)) {
+          await t.rollback();
+          return res.status(400).json({
+            success: false,
+            message:
+              "Invalid item type: must be 'product', 'membership', or 'class'",
+            data: item,
+          });
+        }
+
+        let item_uuid = null;
+
+        if (item_type === "class") {
+          item_uuid = item.id;
+        } else {
+          item_uuid = item.item_uuid || item.uuid || null;
+        }
+
         const quantity = item.quantity || item.qty || 1;
 
         if (!item_uuid || !item_type) {
@@ -187,6 +249,28 @@ module.exports = {
           }
         }
 
+        if (item_type === "class") {
+          const classId = String(item.id);
+          if (!classMap.has(classId)) {
+            await t.rollback();
+            return res.status(400).json({
+              success: false,
+              message: `Paket kelas dengan ID ${classId} tidak ditemukan`,
+            });
+          }
+
+          const pkg = classMap.get(classId);
+          name = pkg.name;
+          price = pkg.price;
+
+          await processClassPurchase({
+            buyer_uuid: memberData?.uuid || customerData.uuid,
+            pkg,
+            trx: t,
+            transaction_uuid: trx.uuid,
+          });
+        }
+
         const subtotal = calculateSubtotal({ ...item, price, quantity });
 
         transactionItems.push({
@@ -202,10 +286,12 @@ module.exports = {
         });
       }
 
+      console.log("[DEBUG] Inserting transaction items...");
       await transaction_item.bulkCreate(transactionItems, { transaction: t });
+      console.log("[DEBUG] Transaction items inserted");
 
       await t.commit();
-
+      console.timeEnd("TRANSACTION_CREATE");
       if (voucherData) {
         try {
           await voucherData.increment("used_count");

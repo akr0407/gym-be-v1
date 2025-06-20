@@ -38,7 +38,7 @@ async function processMembershipPurchase({
   const status = onlyDate(start_date) > onlyDate(today) ? "upcoming" : "active";
 
   console.log(`[DEBUG] insert membership status: ${status}`);
-
+  console.log("[DEBUG] Creating new membership...");
   await memberships.create(
     {
       uuid: uuidv4(),
@@ -51,16 +51,20 @@ async function processMembershipPurchase({
     },
     { transaction: trx }
   );
+  console.log("[DEBUG] Membership created");
 
-  const memberStatus = status === "upcoming" ? "pending" : status;
+  if (memberData.status !== "active") {
+  console.log("[DEBUG] updating status to active...", memberData.uuid);
 
   await member.update(
-    { status: memberStatus },
-    {
-      where: { uuid: memberData.uuid },
-      transaction: trx,
-    }
+    { status: "active", updated_at: new Date() },
+    { where: { uuid: memberData.uuid }, transaction: trx }
   );
+} else {
+  console.log("[DEBUG] status sudah active, skip update");
+}
+
+  console.log("[DEBUG] Member updated");
 
   return { start_date, end_date };
 }
