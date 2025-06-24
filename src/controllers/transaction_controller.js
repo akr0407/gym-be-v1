@@ -4,10 +4,7 @@ const {
   member,
   product,
   membership_type,
-  voucher,
-  memberships,
   customer,
-  payments,
   class_package,
 } = require("../models");
 const { Op } = require("sequelize");
@@ -21,6 +18,7 @@ const {
 const { calculateSubtotal } = require("../services/item_service");
 const { processMembershipPurchase } = require("../services/membership_service");
 const { processClassPurchase } = require("../services/class_service");
+const { recordIncomesFromPOS } = require("../services/finance_record_service");
 
 module.exports = {
   create: async (req, res) => {
@@ -288,6 +286,8 @@ module.exports = {
 
       console.log("[DEBUG] Inserting transaction items...");
       await transaction_item.bulkCreate(transactionItems, { transaction: t });
+
+      await recordIncomesFromPOS(transactionItems, trx, customerData, { transaction: t });
       console.log("[DEBUG] Transaction items inserted");
 
       await t.commit();

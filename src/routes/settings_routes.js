@@ -1,38 +1,47 @@
 const router = require('express').Router();
+const auth = require('../middlewares/auth_middleware');
 
 // Controllers
 const general = require('../controllers/general_settings_controller');
 const notif = require('../controllers/notifications_controller');
 const pay = require('../controllers/payments_controller');
 const print = require('../controllers/printers_controller');
+const finance = require('../controllers/finances_controller');
 
 // General Settings
-router.get('/general', general.index);
-router.get('/general/:id', general.show);
-router.post('/general', general.create);
-router.put('/general/:id', general.update);
-router.delete('/general/:id', general.destroy);
+router.get('/general', auth(['admin']), general.index);
+router.get('/general/:id', auth(['admin']), general.show);
+router.post('/general', auth(['admin']), general.create);
+router.put('/general/:id', auth(['admin']), general.update);
+router.delete('/general/:id', auth(['admin']), general.destroy);
 
 // Notifications
-router.get('/notifications', notif.index);
-router.get('/notifications/:id', notif.show);
-router.post('/notifications', notif.create);
-router.put('/notifications/:id', notif.update);
-router.delete('/notifications/:id', notif.destroy);
+router.get('/notifications', auth(['admin']), notif.index);
+router.get('/notifications/:id', auth(['admin']), notif.show);
+router.post('/notifications', auth(['admin']), notif.create);
+router.put('/notifications/:id', auth(['admin']), notif.update);
+router.delete('/notifications/:id', auth(['admin']), notif.destroy);
 
 // Payments
-router.get('/payments', pay.index);
-router.get('/payments/:id', pay.show);
-router.post('/payments', pay.create);
-router.put('/payments/:id', pay.update);
-router.delete('/payments/:id', pay.destroy);
+router.get('/payments', auth(['admin']), pay.index);
+router.get('/payments/:id', auth(['admin']), pay.show);
+router.post('/payments', auth(['admin']), pay.create);
+router.put('/payments/:id', auth(['admin']), pay.update);
+router.delete('/payments/:id', auth(['admin']), pay.destroy);
 
 // Printers
-router.get('/printers', print.index);
-router.get('/printers/:id', print.show);
-router.get('/printers/type/:type', print.getByType);
-router.post('/printers', print.create);
-router.put('/printers/:id', print.update);
-router.delete('/printers/:id', print.destroy);
+router.get('/printers', auth(['admin']), print.index);
+router.get('/printers/:id', auth(['admin']), print.show);
+router.get('/printers/type/:type', auth(['admin']), print.getByType);
+router.post('/printers', auth(['admin']), print.create);
+router.put('/printers/:id', auth(['admin']), print.update);
+router.delete('/printers/:id', auth(['admin']), print.destroy);
+
+// Finance Settings
+router.get('/finances', auth(['admin']), finance.index);
+router.get('/finances/:id', auth(['admin']), finance.show);
+router.post('/finances', auth(['admin']), finance.create);
+router.put('/finances/:id', auth(['admin']), finance.update);
+router.delete('/finances/:id', auth(['admin']), finance.destroy);
 
 module.exports = router;

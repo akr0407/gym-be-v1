@@ -1,0 +1,161 @@
+const { finance_record } = require("../models");
+const { Op } = require("sequelize");
+const { uploadFile } = require("../services/finance_record_service");
+
+const calculateTotal = ({ amount, tax = 0, discount = 0 }) =>
+  parseInt(amount) + parseInt(tax) - parseInt(discount);
+
+function paginate({ page = 1, limit = 10 }) {
+  const p = parseInt(page);
+  const l = parseInt(limit);
+  return {
+    offset: (p - 1) * l,
+    limit: l,
+  };
+}
+
+module.exports = {
+  async index(req, res) {
+    try {
+      const data = await finance_record.findAll({
+        order: [["created_at", "DESC"]],
+      });
+      res.json({ success: true, message: "List finance records", data });
+    } catch (err) {
+      res.status(500).json({ success: false, message: err.message });
+    }
+  },
+
+  async createIncome(req, res) {
+    try {
+      const { category, description, amount, tax, discount, total } = req.body;
+
+      const data = await finance_record.create({
+        type: "income",
+        category,
+        description,
+        amount,
+        tax,
+        discount,
+        total,
+        attachment: null,
+      });
+
+      res.json({ success: true, message: "Income record created", data });
+    } catch (err) {
+      res.status(500).json({ success: false, message: err.message });
+    }
+  },
+
+  async createExpense(req, res) {
+    try {
+      const { category, description, amount, attachment } = req.body;
+
+      const data = await finance_record.create({
+        type: "expense",
+        category,
+        description,
+        amount,
+        tax: 0,
+        discount: 0,
+        total: parseInt(amount),
+        attachment: attachment || null,
+      });
+
+      res.json({ success: true, message: "Expense record created", data });
+    } catch (err) {
+      res.status(500).json({ success: false, message: err.message });
+    }
+  },
+
+  async listIncome(req, res) {
+    try {
+      const { page, limit } = req.query;
+      const { offset, limit: lmt } = paginate({ page, limit });
+
+      const { rows, count } = await finance_record.findAndCountAll({
+        where: { type: "income" },
+        offset,
+        limit: lmt,
+        order: [["created_at", "DESC"]],
+      });
+
+      res.json({
+        success: true,
+        message: "List income records",
+        data: {
+          total: count,
+          page: parseInt(page || 1),
+          limit: lmt,
+          records: rows,
+        },
+      });
+    } catch (err) {
+      res.status(500).json({ success: false, message: err.message });
+    }
+  },
+
+  async listExpense(req, res) {
+    try {
+      const { page, limit } = req.query;
+      const { offset, limit: lmt } = paginate({ page, limit });
+
+      const { rows, count } = await finance_record.findAndCountAll({
+        where: { type: "expense" },
+        offset,
+        limit: lmt,
+        order: [["created_at", "DESC"]],
+      });
+
+      res.json({
+        success: true,
+        message: "List expense records",
+        data: {
+          total: count,
+          page: parseInt(page || 1),
+          limit: lmt,
+          records: rows,
+        },
+      });
+    } catch (err) {
+      res.status(500).json({ success: false, message: err.message });
+    }
+  },
+
+  async dailyIncomesSummary(req, res) {
+    try {
+      let date = req.query.date;
+      if (!date) {
+        const now = new Date();
+        date = now.toISOString().split("T")[0]; // format: YYYY-MM-DD
+      }
+
+      const start = new Date(`${date} 00:00:00`);
+      const end = new Date(`${date} 23:59:59`);
+
+      const records = await finance_record.findAll({
+        where: {
+          type: "income",
+          created_at: {
+            [Op.between]: [start, end],
+          },
+        },
+        order: [["created_at", "DESC"]],
+      });
+
+      const total_income = records.reduce((sum, r) => sum + (r.total || 0), 0);
+
+      res.json({
+        success: true,
+        message: `Income summary for ${date}`,
+        data: {
+          date,
+          total_income,
+          records,
+        },
+      });
+    } catch (err) {
+      res.status(500).json({ success: false, message: err.message });
+    }
+  },
+};
