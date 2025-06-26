@@ -5,7 +5,9 @@ const {
   product,
   membership_type,
   customer,
+  instructor,
   class_package,
+  class_template,
 } = require("../models");
 const { Op } = require("sequelize");
 const { v4: uuidv4 } = require("uuid");
@@ -19,6 +21,7 @@ const { calculateSubtotal } = require("../services/item_service");
 const { processMembershipPurchase } = require("../services/membership_service");
 const { processClassPurchase } = require("../services/class_service");
 const { recordIncomesFromPOS } = require("../services/finance_record_service");
+const { generateInstructorCommissions } = require('../services/commission_service');
 
 module.exports = {
   create: async (req, res) => {
@@ -234,6 +237,19 @@ module.exports = {
           name = pkg.packet;
           price = pkg.price;
 
+          item.membership_type_id = pkg.uuid;
+          item.membership_type_name = pkg.packet;
+
+          if (item.instructor_uuid) {
+            const inst = await instructor.findOne({
+              where: { uuid: item.instructor_uuid },
+            });
+            if (inst) {
+              item.instructor_name = inst.name;
+              name = `${pkg.packet} - ${inst.name}`;
+            }
+          }
+
           if (memberData) {
             const result = await processMembershipPurchase({
               memberData,
@@ -243,7 +259,7 @@ module.exports = {
               startDateOverride: membershipStart,
             });
 
-            membershipStart = new Date(result.end_date.getTime() + 86400000); // next start
+            membershipStart = new Date(result.end_date.getTime() + 86400000);
           }
         }
 
@@ -260,6 +276,22 @@ module.exports = {
           const pkg = classMap.get(classId);
           name = pkg.name;
           price = pkg.price;
+
+          if (item.class_template_id) {
+            const template = await class_template.findByPk(
+              item.class_template_id,
+              {
+                include: [{ model: instructor, as: "instructor" }],
+              }
+            );
+
+            if (template) {
+              item.class_template_name = template.name;
+              item.instructor_uuid = template.instructor_uuid;
+              item.instructor_name = template.instructor?.name;
+              name = `${template.name} - ${template.instructor?.name}`;
+            }
+          }
 
           await processClassPurchase({
             buyer_uuid: memberData?.uuid || customerData.uuid,
@@ -281,13 +313,24 @@ module.exports = {
           subtotal,
           custom_meta: item.customizations || null,
           note: item.note || null,
+          class_package_id: item.id || null,
+          class_template_id: item.class_template_id || null,
+          class_template_name: item.class_template_name || null,
+          membership_type_id: item.membership_type_id || null,
+          membership_type_name: item.membership_type_name || null,
+          instructor_uuid: item.instructor_uuid || null,
+          instructor_name: item.instructor_name || null,
         });
       }
 
       console.log("[DEBUG] Inserting transaction items...");
       await transaction_item.bulkCreate(transactionItems, { transaction: t });
 
-      await recordIncomesFromPOS(transactionItems, trx, customerData, { transaction: t });
+      await recordIncomesFromPOS(transactionItems, trx, customerData, {
+        transaction: t,
+      });
+
+      await generateInstructorCommissions(trx, transactionItems, { transaction: t });
       console.log("[DEBUG] Transaction items inserted");
 
       await t.commit();

@@ -1,6 +1,6 @@
 const { finance_record } = require("../models");
 const { Op } = require("sequelize");
-const { uploadFile } = require("../services/finance_record_service");
+const { getSystemSetting } = require("../services/setting_service");
 
 const calculateTotal = ({ amount, tax = 0, discount = 0 }) =>
   parseInt(amount) + parseInt(tax) - parseInt(discount);
@@ -50,6 +50,11 @@ module.exports = {
   async createExpense(req, res) {
     try {
       const { category, description, amount, attachment } = req.body;
+      const setting = await getSystemSetting();
+
+      const approval_status = setting.enable_approval_expense
+        ? "pending"
+        : "approved";
 
       const data = await finance_record.create({
         type: "expense",
@@ -60,6 +65,7 @@ module.exports = {
         discount: 0,
         total: parseInt(amount),
         attachment: attachment || null,
+        approval_status,
       });
 
       res.json({ success: true, message: "Expense record created", data });
@@ -157,5 +163,57 @@ module.exports = {
     } catch (err) {
       res.status(500).json({ success: false, message: err.message });
     }
+  },
+
+  async approveExpense(req, res) {
+    const setting = await getSystemSetting();
+    if (!setting.enable_approval_expense) {
+      return res.status(403).json({
+        success: false,
+        message: "Fitur approval expense dinonaktifkan",
+      });
+    }
+
+    const { uuid } = req.params;
+    const record = await finance_record.findOne({
+      where: { uuid, type: "expense" },
+    });
+
+    if (!record) {
+      return res
+        .status(404)
+        .json({ success: false, message: "Expense not found" });
+    }
+
+    record.approval_status = "approved";
+    await record.save();
+
+    res.json({ success: true, message: "Expense approved", data: record });
+  },
+
+  async rejectExpense(req, res) {
+    const setting = await getSystemSetting();
+    if (!setting.enable_approval_expense) {
+      return res.status(403).json({
+        success: false,
+        message: "Fitur approval expense dinonaktifkan",
+      });
+    }
+
+    const { uuid } = req.params;
+    const record = await finance_record.findOne({
+      where: { uuid, type: "expense" },
+    });
+
+    if (!record) {
+      return res
+        .status(404)
+        .json({ success: false, message: "Expense not found" });
+    }
+
+    record.approval_status = "rejected";
+    await record.save();
+
+    res.json({ success: true, message: "Expense rejected", data: record });
   },
 };
