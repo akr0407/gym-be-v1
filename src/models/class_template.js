@@ -24,6 +24,10 @@ module.exports = (sequelize, DataTypes) => {
       name: DataTypes.STRING,
       description: DataTypes.TEXT,
       only_for_member: DataTypes.BOOLEAN,
+      instructor_uuid: {
+        type: DataTypes.UUID,
+        allowNull: true,
+      },
     },
     {
       sequelize,

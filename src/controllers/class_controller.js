@@ -22,7 +22,13 @@ module.exports = {
   },
 
   template_create: async (req, res) => {
-    const data = await class_template.create(req.body);
+    const payload = {
+      name: req.body.name,
+      description: req.body.description,
+      only_for_member: req.body.only_for_member || false,
+      instructor_uuid: req.body.instructor_uuid || null,
+    };
+    const data = await class_template.create(payload);
     res.json({ success: true, message: "Template created", data });
   },
 
@@ -30,7 +36,14 @@ module.exports = {
     const data = await class_template.findByPk(req.params.id);
     if (!data)
       return res.status(404).json({ success: false, message: "Not found" });
-    await data.update(req.body);
+
+    const payload = {
+      name: req.body.name,
+      description: req.body.description,
+      only_for_member: req.body.only_for_member,
+      instructor_uuid: req.body.instructor_uuid || null,
+    };
+    await data.update(payload);
     res.json({ success: true, message: "Template updated", data });
   },
 
