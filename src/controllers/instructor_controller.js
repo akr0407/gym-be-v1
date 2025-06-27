@@ -75,6 +75,9 @@ module.exports = {
         address,
         status,
         user_uuid,
+        pt_commission_percent = 0,
+        class_commission_percent = 0,
+        account_number = null,
       } = req.body;
 
       // 🚫 Cek apakah email sudah dipakai oleh instructor lain
@@ -106,6 +109,9 @@ module.exports = {
         address,
         status,
         user_uuid,
+        pt_commission_percent,
+        class_commission_percent,
+        account_number,
       });
 
       return res.status(201).json({
@@ -125,7 +131,16 @@ module.exports = {
   update: async (req, res) => {
     try {
       const { uuid } = req.params;
-      const { name, email, phone, specialization, address } = req.body;
+      const {
+        name,
+        email,
+        phone,
+        specialization,
+        address,
+        pt_commission_percent,
+        class_commission_percent,
+        account_number,
+      } = req.body;
 
       const found = await instructor.findByPk(uuid);
       if (!found) {
@@ -134,7 +149,16 @@ module.exports = {
           .json({ success: false, message: "Instructor not found" });
       }
 
-      Object.assign(found, { name, email, phone, specialization, address });
+      Object.assign(found, {
+        name,
+        email,
+        phone,
+        specialization,
+        address,
+        pt_commission_percent,
+        class_commission_percent,
+        account_number,
+      });
       await found.save();
 
       return res.json({
