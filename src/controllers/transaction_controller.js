@@ -21,7 +21,9 @@ const { calculateSubtotal } = require("../services/item_service");
 const { processMembershipPurchase } = require("../services/membership_service");
 const { processClassPurchase } = require("../services/class_service");
 const { recordIncomesFromPOS } = require("../services/finance_record_service");
-const { generateInstructorCommissions } = require('../services/commission_service');
+const {
+  generateInstructorCommissions,
+} = require("../services/commission_service");
 
 module.exports = {
   create: async (req, res) => {
@@ -320,6 +322,8 @@ module.exports = {
           membership_type_name: item.membership_type_name || null,
           instructor_uuid: item.instructor_uuid || null,
           instructor_name: item.instructor_name || null,
+          order_type: item_type === "product" ? item.order_type : null,
+          table_name: item_type === "product" ? item.table_name : null,
         });
       }
 
@@ -330,7 +334,9 @@ module.exports = {
         transaction: t,
       });
 
-      await generateInstructorCommissions(trx, transactionItems, { transaction: t });
+      await generateInstructorCommissions(trx, transactionItems, {
+        transaction: t,
+      });
       console.log("[DEBUG] Transaction items inserted");
 
       await t.commit();
@@ -344,13 +350,26 @@ module.exports = {
         }
       }
 
+      // --- TAMBAHKAN LOGIKA INI ---
+      const productItemWithOrderInfo = transactionItems.find(
+        (item) => item.item_type === "product" && item.order_type
+      );
+
+      const responseData = {
+        ...trx.toJSON(),
+        tax_amount: tax,
+        order_type: productItemWithOrderInfo
+          ? productItemWithOrderInfo.order_type
+          : null,
+        table_name: productItemWithOrderInfo
+          ? productItemWithOrderInfo.table_name
+          : null,
+      };
+
       return res.status(201).json({
         success: true,
         message: "Transaction completed",
-        data: {
-          ...trx.toJSON(),
-          tax_amount: tax,
-        },
+        data: responseData,
       });
     } catch (err) {
       try {
@@ -426,6 +445,7 @@ module.exports = {
     }
   },
   // GET /transactions/:uuid
+  // GET /transactions/:uuid
   show: async (req, res) => {
     try {
       const { uuid } = req.params;
@@ -462,18 +482,25 @@ module.exports = {
           .json({ success: false, message: "Transaction not found" });
       }
 
-      // Ambil semua UUID item dari transaksi
+      // Ambil semua UUID/ID item dari transaksi
       const itemUUIDs = data.items.map((i) => i.item_uuid);
+      const classPackageIDs = data.items
+        .filter((i) => i.item_type === "class")
+        .map((i) => i.item_uuid);
 
-      // Ambil manual detail membership & product
-      const [memberships, products] = await Promise.all([
+      // Ambil manual detail membership, product, dan class package
+      const [memberships, products, classPackages] = await Promise.all([
         membership_type.findAll({ where: { uuid: itemUUIDs } }),
         product.findAll({ where: { uuid: itemUUIDs } }),
+        class_package.findAll({ where: { id: classPackageIDs } }),
       ]);
 
       // Mapping
       const membershipMap = new Map(memberships.map((m) => [m.uuid, m]));
       const productMap = new Map(products.map((p) => [p.uuid, p]));
+      const classPackageMap = new Map(
+        classPackages.map((c) => [String(c.id), c])
+      );
 
       // Tambahkan field manual ke setiap item
       data.items = data.items.map((item) => {
@@ -487,6 +514,12 @@ module.exports = {
         if (base.item_type === "product") {
           const found = productMap.get(base.item_uuid);
           base.category = found?.category || null;
+        }
+
+        if (base.item_type === "class") {
+          const found = classPackageMap.get(base.item_uuid);
+          base.valid_days = found?.valid_days || null;
+          base.total_sessions = found?.total_sessions || null;
         }
 
         return base;

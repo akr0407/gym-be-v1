@@ -74,6 +74,14 @@ module.exports = (sequelize, DataTypes) => {
       instructor_name: {
         type: DataTypes.STRING,
       },
+      order_type: {
+        type: DataTypes.ENUM('dine-in', 'take-away'),
+        allowNull: true,
+      },
+      table_name: {
+        type: DataTypes.STRING,
+        allowNull: true,
+      },
     },
     {
       sequelize,
