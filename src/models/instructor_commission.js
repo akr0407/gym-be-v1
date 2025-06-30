@@ -5,11 +5,11 @@ module.exports = (sequelize) => {
     static associate(models) {
       instructor_commission.belongsTo(models.instructor, {
         foreignKey: "instructor_uuid",
-        as: "instructor"
+        as: "instructor",
       });
       instructor_commission.belongsTo(models.transaction, {
         foreignKey: "transaction_uuid",
-        as: "transaction"
+        as: "transaction",
       });
     }
   }
@@ -19,41 +19,41 @@ module.exports = (sequelize) => {
       id: {
         type: DataTypes.INTEGER,
         autoIncrement: true,
-        primaryKey: true
+        primaryKey: true,
       },
       instructor_uuid: {
         type: DataTypes.CHAR(36),
-        allowNull: false
+        allowNull: false,
       },
       transaction_uuid: {
         type: DataTypes.CHAR(36),
-        allowNull: false
+        allowNull: false,
       },
       item_type: {
         type: DataTypes.ENUM("class", "membership"),
-        allowNull: false
+        allowNull: false,
       },
       item_name: {
         type: DataTypes.STRING,
-        allowNull: false
+        allowNull: false,
       },
       percentage: {
         type: DataTypes.INTEGER,
-        allowNull: false
+        allowNull: false,
       },
       amount: {
         type: DataTypes.INTEGER,
-        allowNull: false
+        allowNull: false,
       },
       status: {
-        type: DataTypes.ENUM("pending", "approved", "rejected"),
+        type: DataTypes.ENUM("pending", "approved", "rejected", "cancelled"),
         allowNull: false,
-        defaultValue: "pending"
+        defaultValue: "pending",
       },
       notes: {
         type: DataTypes.TEXT,
-        allowNull: true
-      }
+        allowNull: true,
+      },
     },
     {
       sequelize,

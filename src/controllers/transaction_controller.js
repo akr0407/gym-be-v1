@@ -1,4 +1,4 @@
-const { sequelize, transaction } = require("../models"); // Import lebih sedikit
+const { sequelize, transaction, customer, transaction_item, member, membership_type, product, class_package } = require("../models"); // Import lebih sedikit
 const TransactionService = require("../services/transaction_service");
 const { processRefund } = require("../services/refund_service");
 
@@ -161,6 +161,7 @@ module.exports = {
           ...initialData,
           order_type: productItem ? productItem.order_type : null,
           table_name: productItem ? productItem.table_name : null,
+          status: initialData.status,
           notes,
           created_at,
           updated_at,

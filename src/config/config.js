@@ -8,6 +8,7 @@ module.exports = {
     host: process.env.DB_HOST,
     port: process.env.DB_PORT,
     dialect: 'mysql',
+    timezone: '+08:00',
     dialectOptions: {
       connectTimeout: 15000 // 15 detik
     },
@@ -25,6 +26,7 @@ module.exports = {
     host: process.env.DB_HOST,
     port: process.env.DB_PORT,
     dialect: 'mysql',
+    timezone: '+08:00',
     dialectOptions: {
       connectTimeout: 15000
     },
@@ -42,6 +44,7 @@ module.exports = {
     host: process.env.DB_HOST,
     port: process.env.DB_PORT,
     dialect: 'mysql',
+    timezone: '+08:00',
     dialectOptions: {
       connectTimeout: 20000 // Bisa lebih tinggi untuk prod
     },

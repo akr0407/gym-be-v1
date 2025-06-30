@@ -45,9 +45,10 @@ module.exports = (sequelize, DataTypes) => {
       allowNull: false
     },
     status: {
-      type: DataTypes.ENUM('active', 'expired', 'upcoming'),
+      type: DataTypes.ENUM('active', 'expired', 'upcoming', 'cancelled'),
+      allowNull: false,
       defaultValue: 'active'
-    }
+    },
   }, {
     sequelize,
     modelName: 'memberships',
