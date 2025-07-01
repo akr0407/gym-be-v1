@@ -24,7 +24,7 @@ module.exports = {
           total: count,
           page: parseInt(page),
           total_pages: Math.ceil(count / limit),
-          items: rows,
+          items: rows.map(item => item.toJSON()),
         },
       });
     } catch (err) {
@@ -53,7 +53,7 @@ module.exports = {
       return res.json({
         success: true,
         message: "Instructor detail",
-        data: found,
+        data: found.toJSON(),
       });
     } catch (err) {
       return res.status(500).json({
@@ -119,7 +119,7 @@ module.exports = {
       return res.status(201).json({
         success: true,
         message: "Instructor created",
-        data: created,
+        data: created.toJSON(),
       });
     } catch (err) {
       return res.status(500).json({
@@ -166,7 +166,7 @@ module.exports = {
       return res.json({
         success: true,
         message: "Instructor updated",
-        data: found,
+        data: found.toJSON(),
       });
     } catch (err) {
       return res.status(500).json({

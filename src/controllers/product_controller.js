@@ -34,7 +34,7 @@ module.exports = {
       return res.json({
         success: true,
         message: 'Product created successfully',
-        data
+        data: data.toJSON()
       });
     } catch (err) {
       return res.status(500).json({ success: false, message: 'Failed to create product', error: err.message });
@@ -72,7 +72,7 @@ module.exports = {
           total: count,
           page: parseInt(page),
           limit: parseInt(limit),
-          items: rows
+          items: rows.map(item => item.toJSON())
         }
       });
     } catch (err) {
@@ -94,7 +94,7 @@ module.exports = {
       return res.json({
         success: true,
         message: 'Product detail fetched',
-        data
+        data: data.toJSON()
       });
     } catch (err) {
       return res.status(500).json({ success: false, message: 'Failed to fetch product', error: err.message });
@@ -116,7 +116,7 @@ module.exports = {
       return res.json({
         success: true,
         message: 'Product updated successfully',
-        data
+        data: data.toJSON()
       });
     } catch (err) {
       return res.status(500).json({ success: false, message: 'Failed to update product', error: err.message });

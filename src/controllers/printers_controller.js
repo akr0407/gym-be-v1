@@ -3,12 +3,12 @@ const { printers } = require("../models");
 module.exports = {
   index: async (req, res) => {
     const data = await printers.findAll();
-    return res.json({ success: true, message: "List fetched", data });
+    return res.json({ success: true, message: "List fetched", data: data.map(d => d.toJSON()) });
   },
 
   show: async (req, res) => {
     const data = await printers.findByPk(req.params.id);
-    return res.json({ success: true, message: "Detail fetched", data });
+    return res.json({ success: true, message: "Detail fetched", data: data ? data.toJSON() : null });
   },
 
   getByType: async (req, res) => {
@@ -22,7 +22,7 @@ module.exports = {
           .json({ success: false, message: "Printer tidak ditemukan" });
       }
 
-      return res.json({ success: true, message: "Printer ditemukan", data });
+      return res.json({ success: true, message: "Printer ditemukan", data: data.toJSON()  });
     } catch (err) {
       return res.status(500).json({
         success: false,
@@ -109,7 +109,7 @@ module.exports = {
       return res.json({
         success: true,
         message: "Pengaturan printer berhasil diperbarui",
-        data: updated,
+        data: updated.map(item => item.toJSON()),
       });
     } catch (err) {
       return res.status(500).json({

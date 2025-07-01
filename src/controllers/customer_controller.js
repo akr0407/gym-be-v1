@@ -34,19 +34,21 @@ module.exports = {
         success: true,
         message: "Daftar customer berhasil diambil",
         data: {
-          items: rows,
+          items: rows.map((r) => r.toJSON()),
           total: count,
-          page: parseInt(page),
-          limit: parseInt(limit),
-          totalPages: Math.ceil(count / limit),
+          page: parseInt(req.query.page || 1),
+          limit: parseInt(req.query.limit || 10),
+          totalPages: Math.ceil(count / parseInt(req.query.limit || 10)),
         },
       });
     } catch (err) {
-      return res.status(500).json({
-        success: false,
-        message: "Gagal mengambil data customer",
-        error: err.message,
-      });
+      return res
+        .status(500)
+        .json({
+          success: false,
+          message: "Gagal mengambil data customer",
+          error: err.message,
+        });
     }
   },
 
@@ -69,14 +71,16 @@ module.exports = {
       return res.json({
         success: true,
         message: "Detail customer berhasil diambil",
-        data,
+        data: data.toJSON(),
       });
     } catch (err) {
-      return res.status(500).json({
-        success: false,
-        message: "Gagal mengambil data customer",
-        error: err.message,
-      });
+      return res
+        .status(500)
+        .json({
+          success: false,
+          message: "Gagal mengambil data customer",
+          error: err.message,
+        });
     }
   },
 
@@ -116,14 +120,16 @@ module.exports = {
       return res.json({
         success: true,
         message: "Customer berhasil ditambahkan",
-        data,
+        data: data.toJSON(),
       });
     } catch (err) {
-      return res.status(500).json({
-        success: false,
-        message: "Gagal menambahkan customer",
-        error: err.message,
-      });
+      return res
+        .status(500)
+        .json({
+          success: false,
+          message: "Gagal menambahkan customer",
+          error: err.message,
+        });
     }
   },
 
@@ -175,14 +181,16 @@ module.exports = {
       return res.json({
         success: true,
         message: "Customer berhasil diperbarui",
-        data,
+        data: data.toJSON(),
       });
     } catch (err) {
-      return res.status(500).json({
-        success: false,
-        message: "Gagal memperbarui customer",
-        error: err.message,
-      });
+      return res
+        .status(500)
+        .json({
+          success: false,
+          message: "Gagal memperbarui customer",
+          error: err.message,
+        });
     }
   },
 
@@ -227,14 +235,16 @@ module.exports = {
       return res.json({
         success: true,
         message: "Daftar member yang belum di-mapping customer",
-        data,
+        data: data.map((m) => m.toJSON()),
       });
     } catch (err) {
-      return res.status(500).json({
-        success: false,
-        message: "Gagal mengambil data",
-        error: err.message,
-      });
+      return res
+        .status(500)
+        .json({
+          success: false,
+          message: "Gagal mengambil data",
+          error: err.message,
+        });
     }
   },
 };

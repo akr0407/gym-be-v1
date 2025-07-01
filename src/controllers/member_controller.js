@@ -23,9 +23,10 @@ module.exports = {
         message: "Paginated member list",
         data: {
           total: count,
-          page: parseInt(page),
-          total_pages: Math.ceil(count / limit),
-          items: rows,
+          page: parseInt(req.query.page || 1),
+          total_pages: Math.ceil(count / (parseInt(req.query.limit || 10))),
+          // PERBAIKAN:
+          items: rows.map(item => item.toJSON()),
         },
       });
     } catch (err) {
@@ -51,7 +52,7 @@ module.exports = {
           .json({ success: false, message: "Member not found" });
       }
 
-      return res.json({ success: true, message: "Member detail", data: found });
+      return res.json({ success: true, message: "Member detail", data: found.toJSON() });
     } catch (err) {
       return res.status(500).json({
         success: false,
@@ -121,7 +122,7 @@ module.exports = {
       return res.status(201).json({
         success: true,
         message: "Member created",
-        data: created,
+        data: created.toJSON(),
       });
     } catch (err) {
       return res.status(500).json({
@@ -150,7 +151,7 @@ module.exports = {
       return res.json({
         success: true,
         message: "Member updated",
-        data: found,
+        data: found.toJSON(),
       });
     } catch (err) {
       return res.status(500).json({
@@ -198,7 +199,7 @@ module.exports = {
       return res.json({
         success: true,
         message: "Member profile",
-        data: found,
+        data: found.toJSON(),
       });
     } catch (err) {
       return res.status(500).json({
@@ -241,7 +242,7 @@ module.exports = {
       return res.json({
         success: true,
         message: "User mapped to member",
-        data: memberData,
+        data: memberData.toJSON(),
       });
     } catch (err) {
       return res.status(500).json({
@@ -259,7 +260,7 @@ module.exports = {
         order: [["created_at", "DESC"]],
       });
 
-      return res.json({ success: true, message: "Unlinked members", data });
+      return res.json({ success: true, message: "Unlinked members", data: data.map(item => item.toJSON()) });
     } catch (err) {
       return res.status(500).json({
         success: false,

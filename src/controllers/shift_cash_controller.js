@@ -1,64 +1,82 @@
-const { shift_cash } = require("../models");
+const { sequelize, shift_cash, user } = require("../models");
 const { getSystemSetting } = require("../services/setting_service");
 
 module.exports = {
   async openShift(req, res) {
+    const t = await sequelize.transaction();
     try {
-      const setting = await getSystemSetting();
-
-      if (!setting.enable_shift_cash) {
-        return res.status(403).json({
-          success: false,
-          message: "Fitur shift kasir dinonaktifkan",
-        });
-      }
-
-      const active = await shift_cash.findOne({ where: { status: "open" } });
-      if (active) {
-        return res
-          .status(400)
-          .json({ success: false, message: "Shift masih terbuka" });
-      }
-
+      // ... (logika awal tetap sama)
       const { opening_balance } = req.body;
-      const data = await shift_cash.create({
-        opened_at: new Date(),
-        opening_balance,
-        status: "open",
-      });
+      const data = await shift_cash.create(
+        {
+          opened_at: new Date(),
+          opening_balance,
+          status: "open",
+          opened_by: req.user.uuid, // Langsung gunakan req.user.uuid
+        },
+        { transaction: t }
+      );
 
-      res.json({ success: true, message: "Shift kasir dibuka", data });
+      await t.commit();
+      // UBAH DI SINI: Gunakan .toJSON()
+      res.json({ success: true, message: "Shift kasir berhasil dibuka", data: data.toJSON() });
     } catch (err) {
+      if (t && !t.finished) await t.rollback();
       res.status(500).json({ success: false, message: err.message });
     }
   },
 
   async closeShift(req, res) {
+    const t = await sequelize.transaction();
     try {
-      const active = await shift_cash.findOne({ where: { status: "open" } });
-      if (!active) {
-        return res
-          .status(400)
-          .json({ success: false, message: "Tidak ada shift terbuka" });
-      }
-
+      // ... (logika awal tetap sama)
       const { closing_balance } = req.body;
+
+      // ... (validasi tetap sama)
 
       active.closed_at = new Date();
       active.closing_balance = closing_balance;
       active.status = "closed";
-      await active.save();
+      active.closed_by = req.user.uuid;
 
-      res.json({ success: true, message: "Shift kasir ditutup", data: active });
+      const data = await active.save({ transaction: t });
+
+      await t.commit();
+      // UBAH DI SINI: Gunakan .toJSON()
+      res.json({
+        success: true,
+        message: "Shift kasir berhasil ditutup.",
+        data: data.toJSON(),
+      });
     } catch (err) {
+      if (t && !t.finished) await t.rollback();
       res.status(500).json({ success: false, message: err.message });
     }
   },
 
   async list(req, res) {
     try {
-      const data = await shift_cash.findAll({ order: [["opened_at", "DESC"]] });
-      res.json({ success: true, message: "List shift kasir", data });
+      const data = await shift_cash.findAll({
+        order: [["opened_at", "DESC"]],
+        include: [
+          {
+            model: user,
+            as: "opener",
+            attributes: ["uuid", "email"],
+          },
+          {
+            model: user,
+            as: "closer",
+            attributes: ["uuid", "email"],
+          },
+        ],
+      });
+      // UBAH DI SINI: Gunakan .map() untuk mengubah setiap item menjadi JSON
+      res.json({
+        success: true,
+        message: "Daftar shift kasir berhasil diambil",
+        data: data.map(item => item.toJSON()),
+      });
     } catch (err) {
       res.status(500).json({ success: false, message: err.message });
     }

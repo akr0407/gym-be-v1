@@ -42,15 +42,12 @@ module.exports = {
           total: count,
           page: parseInt(page),
           total_pages: Math.ceil(count / limit),
-          items: rows,
+          // PERBAIKAN:
+          items: rows.map(item => item.toJSON()),
         },
       });
     } catch (err) {
-      return res.status(500).json({
-        success: false,
-        message: "Failed to fetch membership types",
-        error: err.message,
-      });
+      return res.status(500).json({ success: false, message: "Failed to fetch membership types", error: err.message });
     }
   },
 
@@ -65,17 +62,9 @@ module.exports = {
           .json({ success: false, message: "Membership type not found" });
       }
 
-      return res.json({
-        success: true,
-        message: "Membership type detail",
-        data: item,
-      });
+      return res.json({ success: true, message: "Membership type detail", data: item.toJSON() });
     } catch (err) {
-      return res.status(500).json({
-        success: false,
-        message: "Failed to fetch detail",
-        error: err.message,
-      });
+      return res.status(500).json({ success: false, message: "Failed to fetch detail", error: err.message });
     }
   },
 
@@ -93,17 +82,9 @@ module.exports = {
       }
 
       const data = await membership_type.create(req.body);
-      return res.status(201).json({
-        success: true,
-        message: "Membership type created",
-        data,
-      });
+      return res.status(201).json({ success: true, message: "Membership type created", data: data.toJSON() });
     } catch (err) {
-      return res.status(500).json({
-        success: false,
-        message: "Failed to create",
-        error: err.message,
-      });
+      return res.status(500).json({ success: false, message: "Failed to create", error: err.message });
     }
   },
 
@@ -120,17 +101,9 @@ module.exports = {
 
       await item.update(req.body);
 
-      return res.json({
-        success: true,
-        message: "Membership type updated",
-        data: item,
-      });
+       return res.json({ success: true, message: "Membership type updated", data: item.toJSON() });
     } catch (err) {
-      return res.status(500).json({
-        success: false,
-        message: "Failed to update",
-        error: err.message,
-      });
+      return res.status(500).json({ success: false, message: "Failed to update", error: err.message });
     }
   },
 

@@ -18,7 +18,7 @@ module.exports = {
       return res.status(201).json({
         success: true,
         message: "Table created successfully",
-        data: newTable
+        data: newTable.toJSON()
       });
     } catch (err) {
       return res.status(500).json({
@@ -39,7 +39,7 @@ module.exports = {
       return res.json({
         success: true,
         message: "Tables fetched successfully",
-        data: tables
+        data: tables.map(t => t.toJSON())
       });
     } catch (err) {
       return res.status(500).json({
@@ -62,7 +62,7 @@ module.exports = {
         return res.status(404).json({ success: false, message: "Table not found" });
       }
 
-      return res.json({ success: true, message: "Table fetched successfully", data: tableData });
+      return res.json({ success: true, message: "Table fetched successfully", data: tableData.toJSON() });
     } catch (err) {
       return res.status(500).json({
         success: false,
@@ -100,7 +100,7 @@ module.exports = {
       return res.json({
         success: true,
         message: "Table updated successfully",
-        data: tableData
+        data: tableData.toJSON()
       });
     } catch (err) {
       return res.status(500).json({

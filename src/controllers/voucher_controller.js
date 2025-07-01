@@ -27,7 +27,7 @@ module.exports = {
           total: count,
           page: parseInt(page),
           total_pages: Math.ceil(count / limit),
-          items: rows,
+          items: rows.map(r => r.toJSON()),
         },
       });
     } catch (err) {
@@ -52,7 +52,7 @@ module.exports = {
       return res.json({
         success: true,
         message: "Voucher detail",
-        data: found,
+        data: found.toJSON(),
       });
     } catch (err) {
       return res
@@ -83,7 +83,7 @@ module.exports = {
       return res.status(201).json({
         success: true,
         message: "Voucher created",
-        data: created,
+        data: created.toJSON(),
       });
     } catch (err) {
       console.error("Voucher create error:", err); // ⬅️ DEBUG
@@ -107,7 +107,7 @@ module.exports = {
       return res.json({
         success: true,
         message: "Voucher updated",
-        data: found,
+        data: found.toJSON(),
       });
     } catch (err) {
       return res
@@ -173,7 +173,7 @@ module.exports = {
       return res.json({
         success: true,
         message: "Available vouchers",
-        data: list,
+        data: list.map(i => i.toJSON()),
       });
     } catch (err) {
       return res

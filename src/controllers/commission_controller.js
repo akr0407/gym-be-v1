@@ -39,7 +39,7 @@ async function listCommissions(req, res) {
         total: count,
         page: pageNum,
         total_pages: Math.ceil(count / limitNum),
-        items: rows,
+        items: rows.map((r) => r.toJSON()),
       },
     });
   } catch (err) {
@@ -82,17 +82,19 @@ async function listClassCommissions(req, res) {
       message: "Komisi kelas berhasil diambil",
       data: {
         total: count,
-        page: pageNum,
-        total_pages: Math.ceil(count / limitNum),
-        items: rows,
+        page: parseInt(req.query.page || 1),
+        total_pages: Math.ceil(count / parseInt(req.query.limit || 10)),
+        items: rows.map((r) => r.toJSON()),
       },
     });
   } catch (err) {
-    return res.status(500).json({
-      success: false,
-      message: "Gagal mengambil komisi kelas",
-      error: err.message,
-    });
+    return res
+      .status(500)
+      .json({
+        success: false,
+        message: "Gagal mengambil komisi kelas",
+        error: err.message,
+      });
   }
 }
 
@@ -127,17 +129,19 @@ async function listMembershipCommissions(req, res) {
       message: "Komisi membership berhasil diambil",
       data: {
         total: count,
-        page: pageNum,
-        total_pages: Math.ceil(count / limitNum),
-        items: rows,
+        page: parseInt(req.query.page || 1),
+        total_pages: Math.ceil(count / parseInt(req.query.limit || 10)),
+        items: rows.map((r) => r.toJSON()),
       },
     });
   } catch (err) {
-    return res.status(500).json({
-      success: false,
-      message: "Gagal mengambil komisi membership",
-      error: err.message,
-    });
+    return res
+      .status(500)
+      .json({
+        success: false,
+        message: "Gagal mengambil komisi membership",
+        error: err.message,
+      });
   }
 }
 
@@ -147,13 +151,10 @@ async function approveCommission(req, res) {
     return res.json({
       success: true,
       message: "Komisi berhasil disetujui",
-      data: result,
+      data: result.toJSON(),
     });
   } catch (err) {
-    return res.status(400).json({
-      success: false,
-      message: err.message,
-    });
+    return res.status(400).json({ success: false, message: err.message });
   }
 }
 
@@ -174,13 +175,10 @@ async function rejectCommission(req, res) {
     return res.json({
       success: true,
       message: "Komisi berhasil ditolak",
-      data: commission,
+      data: commission.toJSON(),
     });
   } catch (err) {
-    return res.status(400).json({
-      success: false,
-      message: err.message,
-    });
+    return res.status(400).json({ success: false, message: err.message });
   }
 }
 
@@ -189,5 +187,5 @@ module.exports = {
   approveCommission,
   rejectCommission,
   listClassCommissions,
-  listMembershipCommissions
+  listMembershipCommissions,
 };

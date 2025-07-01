@@ -7,7 +7,11 @@ module.exports = {
       const users = await user.findAll({
         include: { model: role, as: "role" },
       });
-      return res.json({ success: true, message: "User list", data: users });
+      return res.json({
+        success: true,
+        message: "User list",
+        data: users.map((u) => u.toJSON()),
+      });
     } catch (err) {
       return res.status(500).json({
         success: false,
@@ -25,15 +29,13 @@ module.exports = {
         include: { model: role, as: "role" },
       });
 
-      const data = users.map((u) => {
-        const plain = u.get({ plain: true });
-        return {
-          ...plain,
-          role: plain.role?.name || null, // ubah object { name } → string
-        };
-      });
+      const plain = found.toJSON();
+      const data = {
+        ...plain,
+        role: plain.role?.name || null, // Meratakan object role menjadi string nama
+      };
 
-      return res.json({ success: true, message: "User list", data });
+      return res.json({ success: true, message: "User detail", data });
     } catch (err) {
       return res.status(500).json({
         success: false,
@@ -59,7 +61,7 @@ module.exports = {
 
       return res
         .status(201)
-        .json({ success: true, message: "User created", data: created });
+        .json({ success: true, message: "User created", data: created.toJSON() });
     } catch (err) {
       return res.status(500).json({
         success: false,
@@ -104,7 +106,7 @@ module.exports = {
       return res.json({
         success: true,
         message: "User updated",
-        data: userData,
+        data: userData.toJSON(),
       });
     } catch (err) {
       return res.status(500).json({
@@ -208,12 +210,10 @@ module.exports = {
         },
       });
       if (existing) {
-        return res
-          .status(400)
-          .json({
-            success: false,
-            message: "User already linked to another member",
-          });
+        return res.status(400).json({
+          success: false,
+          message: "User already linked to another member",
+        });
       }
 
       memberData.user_uuid = uuid;
@@ -222,7 +222,7 @@ module.exports = {
       return res.json({
         success: true,
         message: "Member linked to user",
-        data: memberData,
+        data: memberData.toJSON(),
       });
     } catch (err) {
       return res.status(500).json({
@@ -263,7 +263,7 @@ module.exports = {
       return res.json({
         success: true,
         message: "Instructor linked to user",
-        data: instructorData,
+        data: instructorData.toJSON(),
       });
     } catch (err) {
       return res.status(500).json({
@@ -280,7 +280,7 @@ module.exports = {
         attributes: ["id", "name"],
         order: [["id", "ASC"]],
       });
-      return res.json({ success: true, message: "Role list fetched", data });
+      return res.json({ success: true, message: "Role list fetched", data: data.map(r => r.toJSON())  });
     } catch (err) {
       return res
         .status(500)

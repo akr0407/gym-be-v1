@@ -20,7 +20,11 @@ module.exports = {
       const data = await finance_record.findAll({
         order: [["created_at", "DESC"]],
       });
-      res.json({ success: true, message: "List finance records", data });
+      res.json({
+        success: true,
+        message: "List finance records",
+        data: data.map((item) => item.toJSON()),
+      });
     } catch (err) {
       res.status(500).json({ success: false, message: err.message });
     }
@@ -29,7 +33,6 @@ module.exports = {
   async createIncome(req, res) {
     try {
       const { category, description, amount, tax, discount, total } = req.body;
-
       const data = await finance_record.create({
         type: "income",
         category,
@@ -40,8 +43,11 @@ module.exports = {
         total,
         attachment: null,
       });
-
-      res.json({ success: true, message: "Income record created", data });
+      res.json({
+        success: true,
+        message: "Income record created",
+        data: data.toJSON(),
+      });
     } catch (err) {
       res.status(500).json({ success: false, message: err.message });
     }
@@ -51,7 +57,6 @@ module.exports = {
     try {
       const { category, description, amount, attachment } = req.body;
       const setting = await getSystemSetting();
-
       const approval_status = setting.enable_approval_expense
         ? "pending"
         : "approved";
@@ -67,8 +72,11 @@ module.exports = {
         attachment: attachment || null,
         approval_status,
       });
-
-      res.json({ success: true, message: "Expense record created", data });
+      res.json({
+        success: true,
+        message: "Expense record created",
+        data: data.toJSON(),
+      });
     } catch (err) {
       res.status(500).json({ success: false, message: err.message });
     }
@@ -93,7 +101,7 @@ module.exports = {
           total: count,
           page: parseInt(page || 1),
           limit: lmt,
-          records: rows,
+          records: rows.map((item) => item.toJSON()),
         },
       });
     } catch (err) {
@@ -120,7 +128,7 @@ module.exports = {
           total: count,
           page: parseInt(page || 1),
           limit: lmt,
-          records: rows,
+          records: rows.map((item) => item.toJSON()),
         },
       });
     } catch (err) {
@@ -133,7 +141,7 @@ module.exports = {
       let date = req.query.date;
       if (!date) {
         const now = new Date();
-        date = now.toISOString().split("T")[0]; // format: YYYY-MM-DD
+        date = now.toISOString().split("T")[0];
       }
 
       const start = new Date(`${date} 00:00:00`);
@@ -157,7 +165,7 @@ module.exports = {
         data: {
           date,
           total_income,
-          records,
+          records: records.map((item) => item.toJSON()),
         },
       });
     } catch (err) {
@@ -166,54 +174,70 @@ module.exports = {
   },
 
   async approveExpense(req, res) {
-    const setting = await getSystemSetting();
-    if (!setting.enable_approval_expense) {
-      return res.status(403).json({
-        success: false,
-        message: "Fitur approval expense dinonaktifkan",
+    try {
+      const setting = await getSystemSetting();
+      if (!setting.enable_approval_expense) {
+        return res.status(403).json({
+          success: false,
+          message: "Fitur approval expense dinonaktifkan",
+        });
+      }
+
+      const { uuid } = req.params;
+      const record = await finance_record.findOne({
+        where: { uuid, type: "expense" },
       });
+
+      if (!record) {
+        return res
+          .status(404)
+          .json({ success: false, message: "Expense not found" });
+      }
+
+      record.approval_status = "approved";
+      await record.save();
+
+      res.json({
+        success: true,
+        message: "Expense approved",
+        data: record.toJSON(),
+      });
+    } catch (err) {
+      res.status(500).json({ success: false, message: err.message });
     }
-
-    const { uuid } = req.params;
-    const record = await finance_record.findOne({
-      where: { uuid, type: "expense" },
-    });
-
-    if (!record) {
-      return res
-        .status(404)
-        .json({ success: false, message: "Expense not found" });
-    }
-
-    record.approval_status = "approved";
-    await record.save();
-
-    res.json({ success: true, message: "Expense approved", data: record });
   },
 
   async rejectExpense(req, res) {
-    const setting = await getSystemSetting();
-    if (!setting.enable_approval_expense) {
-      return res.status(403).json({
-        success: false,
-        message: "Fitur approval expense dinonaktifkan",
+    try {
+      const setting = await getSystemSetting();
+      if (!setting.enable_approval_expense) {
+        return res.status(403).json({
+          success: false,
+          message: "Fitur approval expense dinonaktifkan",
+        });
+      }
+
+      const { uuid } = req.params;
+      const record = await finance_record.findOne({
+        where: { uuid, type: "expense" },
       });
+
+      if (!record) {
+        return res
+          .status(404)
+          .json({ success: false, message: "Expense not found" });
+      }
+
+      record.approval_status = "rejected";
+      await record.save();
+
+      res.json({
+        success: true,
+        message: "Expense rejected",
+        data: record.toJSON(),
+      });
+    } catch (err) {
+      res.status(500).json({ success: false, message: err.message });
     }
-
-    const { uuid } = req.params;
-    const record = await finance_record.findOne({
-      where: { uuid, type: "expense" },
-    });
-
-    if (!record) {
-      return res
-        .status(404)
-        .json({ success: false, message: "Expense not found" });
-    }
-
-    record.approval_status = "rejected";
-    await record.save();
-
-    res.json({ success: true, message: "Expense rejected", data: record });
   },
 };

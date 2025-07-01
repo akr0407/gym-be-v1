@@ -11,40 +11,39 @@ module.exports = {
   // === CLASS TEMPLATES ===
   template_index: async (req, res) => {
     const data = await class_template.findAll();
-    res.json({ success: true, message: "OK", data });
+    res.json({
+      success: true,
+      message: "OK",
+      data: data.map((d) => d.toJSON()),
+    });
   },
 
   template_show: async (req, res) => {
     const data = await class_template.findByPk(req.params.id);
     if (!data)
       return res.status(404).json({ success: false, message: "Not found" });
-    res.json({ success: true, message: "OK", data });
+    res.json({ success: true, message: "OK", data: data.toJSON() });
   },
 
   template_create: async (req, res) => {
-    const payload = {
-      name: req.body.name,
-      description: req.body.description,
-      only_for_member: req.body.only_for_member || false,
-      instructor_uuid: req.body.instructor_uuid || null,
-    };
-    const data = await class_template.create(payload);
-    res.json({ success: true, message: "Template created", data });
+    const data = await class_template.create(req.body);
+    res.json({
+      success: true,
+      message: "Template created",
+      data: data.toJSON(),
+    });
   },
 
   template_update: async (req, res) => {
     const data = await class_template.findByPk(req.params.id);
     if (!data)
       return res.status(404).json({ success: false, message: "Not found" });
-
-    const payload = {
-      name: req.body.name,
-      description: req.body.description,
-      only_for_member: req.body.only_for_member,
-      instructor_uuid: req.body.instructor_uuid || null,
-    };
-    await data.update(payload);
-    res.json({ success: true, message: "Template updated", data });
+    await data.update(req.body);
+    res.json({
+      success: true,
+      message: "Template updated",
+      data: data.toJSON(),
+    });
   },
 
   template_destroy: async (req, res) => {
@@ -58,7 +57,11 @@ module.exports = {
   // === CLASS PACKAGES ===
   package_index: async (req, res) => {
     const data = await class_package.findAll({ include: "template" });
-    res.json({ success: true, message: "OK", data });
+    res.json({
+      success: true,
+      message: "OK",
+      data: data.map((d) => d.toJSON()),
+    });
   },
 
   package_show: async (req, res) => {
@@ -67,12 +70,16 @@ module.exports = {
     });
     if (!data)
       return res.status(404).json({ success: false, message: "Not found" });
-    res.json({ success: true, message: "OK", data });
+    res.json({ success: true, message: "OK", data: data.toJSON() });
   },
 
   package_create: async (req, res) => {
     const data = await class_package.create(req.body);
-    res.json({ success: true, message: "Package created", data });
+    res.json({
+      success: true,
+      message: "Package created",
+      data: data.toJSON(),
+    });
   },
 
   package_update: async (req, res) => {
@@ -80,7 +87,11 @@ module.exports = {
     if (!data)
       return res.status(404).json({ success: false, message: "Not found" });
     await data.update(req.body);
-    res.json({ success: true, message: "Package updated", data });
+    res.json({
+      success: true,
+      message: "Package updated",
+      data: data.toJSON(),
+    });
   },
 
   package_destroy: async (req, res) => {
@@ -96,7 +107,11 @@ module.exports = {
     const data = await class_session.findAll({
       include: ["template", "instructor"],
     });
-    res.json({ success: true, message: "OK", data });
+    res.json({
+      success: true,
+      message: "OK",
+      data: data.map((d) => d.toJSON()),
+    });
   },
 
   session_show: async (req, res) => {
@@ -105,12 +120,16 @@ module.exports = {
     });
     if (!data)
       return res.status(404).json({ success: false, message: "Not found" });
-    res.json({ success: true, message: "OK", data });
+    res.json({ success: true, message: "OK", data: data.toJSON() });
   },
 
   session_create: async (req, res) => {
     const data = await class_session.create(req.body);
-    res.json({ success: true, message: "Session created", data });
+    res.json({
+      success: true,
+      message: "Session created",
+      data: data.toJSON(),
+    });
   },
 
   session_update: async (req, res) => {
@@ -118,7 +137,11 @@ module.exports = {
     if (!data)
       return res.status(404).json({ success: false, message: "Not found" });
     await data.update(req.body);
-    res.json({ success: true, message: "Session updated", data });
+    res.json({
+      success: true,
+      message: "Session updated",
+      data: data.toJSON(),
+    });
   },
 
   session_destroy: async (req, res) => {
@@ -132,7 +155,11 @@ module.exports = {
   // === CLASS ACCESS CREDITS ===
   credit_index: async (req, res) => {
     const data = await class_access_credit.findAll({ include: "package" });
-    res.json({ success: true, message: "OK", data });
+    res.json({
+      success: true,
+      message: "OK",
+      data: data.map((d) => d.toJSON()),
+    });
   },
 
   credit_show: async (req, res) => {
@@ -141,12 +168,12 @@ module.exports = {
     });
     if (!data)
       return res.status(404).json({ success: false, message: "Not found" });
-    res.json({ success: true, message: "OK", data });
+    res.json({ success: true, message: "OK", data: data.toJSON() });
   },
 
   credit_create: async (req, res) => {
     const data = await class_access_credit.create(req.body);
-    res.json({ success: true, message: "Credit created", data });
+    res.json({ success: true, message: "Credit created", data: data.toJSON() });
   },
 
   credit_update: async (req, res) => {
@@ -154,7 +181,7 @@ module.exports = {
     if (!data)
       return res.status(404).json({ success: false, message: "Not found" });
     await data.update(req.body);
-    res.json({ success: true, message: "Credit updated", data });
+    res.json({ success: true, message: "Credit updated", data: data.toJSON() });
   },
 
   credit_destroy: async (req, res) => {
@@ -170,7 +197,11 @@ module.exports = {
     const data = await class_booking.findAll({
       include: ["session", "credit"],
     });
-    res.json({ success: true, message: "OK", data });
+    res.json({
+      success: true,
+      message: "OK",
+      data: data.map((d) => d.toJSON()),
+    });
   },
 
   booking_show: async (req, res) => {
@@ -179,22 +210,16 @@ module.exports = {
     });
     if (!data)
       return res.status(404).json({ success: false, message: "Not found" });
-    res.json({ success: true, message: "OK", data });
+    res.json({ success: true, message: "OK", data: data.toJSON() });
   },
 
   booking_create: async (req, res) => {
     try {
-      const data = await class_booking.create({
-        class_session_id: req.body.class_session_id,
-        buyer_uuid: req.body.buyer_uuid,
-        class_access_id: req.body.class_access_id, // integer FK
-        status: "booked",
-      });
-
+      const data = await class_booking.create(req.body);
       res.json({
         success: true,
         message: "Berhasil melakukan booking kelas",
-        data,
+        data: data.toJSON(),
       });
     } catch (err) {
       res.status(400).json({
@@ -229,12 +254,11 @@ module.exports = {
       await credit.decrement("remaining_sessions");
     }
 
-    await data.update({ status: newStatus });
-
+    await data.update({ status: req.body.status });
     res.json({
       success: true,
       message: "Status booking berhasil diubah",
-      data,
+      data: data.toJSON(),
     });
   },
 
