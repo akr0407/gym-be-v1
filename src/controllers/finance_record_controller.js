@@ -173,6 +173,43 @@ module.exports = {
     }
   },
 
+  async dailyExpensesSummary(req, res) {
+    try {
+      let date = req.query.date;
+      if (!date) {
+        const now = new Date();
+        date = now.toISOString().split("T")[0];
+      }
+
+      const start = new Date(`${date} 00:00:00`);
+      const end = new Date(`${date} 23:59:59`);
+
+      const records = await finance_record.findAll({
+        where: {
+          type: "expense",
+          created_at: {
+            [Op.between]: [start, end],
+          },
+        },
+        order: [["created_at", "DESC"]],
+      });
+
+      const total_expense = records.reduce((sum, r) => sum + (r.total || 0), 0);
+
+      res.json({
+        success: true,
+        message: `Expense summary for ${date}`,
+        data: {
+          date,
+          total_expense,
+          records: records.map((item) => item.toJSON()),
+        },
+      });
+    } catch (err) {
+      res.status(500).json({ success: false, message: err.message });
+    }
+  },
+
   async approveExpense(req, res) {
     try {
       const setting = await getSystemSetting();

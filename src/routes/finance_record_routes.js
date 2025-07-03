@@ -7,6 +7,7 @@ router.get('/', auth(['admin', 'staff']), financeRecordController.index);
 router.get('/income', auth(['admin', 'staff']), financeRecordController.listIncome);
 router.get('/expense', auth(['admin', 'staff']), financeRecordController.listExpense);
 router.get('/incomes/summary', auth(['admin', 'staff']), financeRecordController.dailyIncomesSummary);
+router.get('/expenses/summary', auth(['admin', 'staff']), financeRecordController.dailyExpensesSummary);
 
 router.post('/income', auth(['admin', 'staff']), financeRecordController.createIncome);
 router.post('/expense', auth(['admin', 'staff']), financeRecordController.createExpense);
