@@ -29,16 +29,19 @@ module.exports = {
   async closeShift(req, res) {
     const t = await sequelize.transaction();
     try {
-      // ... (logika awal tetap sama)
-      const { closing_balance } = req.body;
+      const active = await shift_cash.findOne({ where: { status: "open" } });
+      if (!active) {
+        return res
+          .status(400)
+          .json({ success: false, message: "Tidak ada shift terbuka" });
+      }
 
-      // ... (validasi tetap sama)
+      const { closing_balance } = req.body;
 
       active.closed_at = new Date();
       active.closing_balance = closing_balance;
       active.status = "closed";
-      active.closed_by = req.user.uuid;
-
+      
       const data = await active.save({ transaction: t });
 
       await t.commit();
