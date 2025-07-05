@@ -18,6 +18,7 @@ const finance_record_routes = require('./finance_record_routes')
 const shift_cash_routes = require('./shift_cash_routes')
 const commission_routes = require('./commission_routes')
 const table_routes = require('./table_routes')
+const dashboard_routes = require('./dashboard_routes')
 
 // route auth
 router.use('/auth', auth_route)
@@ -37,5 +38,6 @@ router.use('/finance-records', finance_record_routes);
 router.use('/shift-cash', shift_cash_routes);
 router.use('/commissions', commission_routes);
 router.use('/tables', table_routes)
+router.use('/dashboard', dashboard_routes)
 
 module.exports = router

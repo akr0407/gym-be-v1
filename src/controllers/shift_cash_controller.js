@@ -1,59 +1,39 @@
-const { sequelize, shift_cash, user } = require("../models");
-const { getSystemSetting } = require("../services/setting_service");
+const { shift_cash, user } = require("../models");
+const ShiftCashService = require("../services/shift_cash_service");
 
 module.exports = {
   async openShift(req, res) {
-    const t = await sequelize.transaction();
     try {
-      // ... (logika awal tetap sama)
       const { opening_balance } = req.body;
-      const data = await shift_cash.create(
-        {
-          opened_at: new Date(),
-          opening_balance,
-          status: "open",
-          opened_by: req.user.uuid, // Langsung gunakan req.user.uuid
-        },
-        { transaction: t }
-      );
+      const user_uuid = req.user.uuid; // Asumsi UUID user ada di req.user
 
-      await t.commit();
-      // UBAH DI SINI: Gunakan .toJSON()
-      res.json({ success: true, message: "Shift kasir berhasil dibuka", data: data.toJSON() });
+      const newShift = await ShiftCashService.openCashShift(opening_balance, user_uuid);
+
+      res.json({
+        success: true,
+        message: "Shift kasir berhasil dibuka",
+        data: newShift.toJSON(),
+      });
     } catch (err) {
-      if (t && !t.finished) await t.rollback();
-      res.status(500).json({ success: false, message: err.message });
+      // Service akan melempar error jika validasi gagal
+      res.status(400).json({ success: false, message: err.message });
     }
   },
 
   async closeShift(req, res) {
-    const t = await sequelize.transaction();
     try {
-      const active = await shift_cash.findOne({ where: { status: "open" } });
-      if (!active) {
-        return res
-          .status(400)
-          .json({ success: false, message: "Tidak ada shift terbuka" });
-      }
-
       const { closing_balance } = req.body;
+      const user_uuid = req.user.uuid;
 
-      active.closed_at = new Date();
-      active.closing_balance = closing_balance;
-      active.status = "closed";
+      const closedShift = await ShiftCashService.closeCashShift(closing_balance, user_uuid);
       
-      const data = await active.save({ transaction: t });
-
-      await t.commit();
-      // UBAH DI SINI: Gunakan .toJSON()
       res.json({
         success: true,
         message: "Shift kasir berhasil ditutup.",
-        data: data.toJSON(),
+        data: closedShift.toJSON(),
       });
     } catch (err) {
-      if (t && !t.finished) await t.rollback();
-      res.status(500).json({ success: false, message: err.message });
+      res.status(400).json({ success: false, message: err.message });
     }
   },
 
@@ -62,19 +42,11 @@ module.exports = {
       const data = await shift_cash.findAll({
         order: [["opened_at", "DESC"]],
         include: [
-          {
-            model: user,
-            as: "opener",
-            attributes: ["uuid", "email"],
-          },
-          {
-            model: user,
-            as: "closer",
-            attributes: ["uuid", "email"],
-          },
+          { model: user, as: "opener", attributes: ["uuid", "email"] },
+          { model: user, as: "closer", attributes: ["uuid", "email"] },
         ],
       });
-      // UBAH DI SINI: Gunakan .map() untuk mengubah setiap item menjadi JSON
+      
       res.json({
         success: true,
         message: "Daftar shift kasir berhasil diambil",
