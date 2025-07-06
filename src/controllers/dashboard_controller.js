@@ -15,7 +15,6 @@ module.exports = {
         top_products: data.top_products.map(d => d.toJSON()),
         top_memberships: data.top_memberships.map(d => d.toJSON()),
         new_members_this_week: data.new_members_this_week.map(d => d.toJSON()),
-        system_status: data.system_status,
         staff_performance_today: data.staff_performance_today,
       };
       
